@@ -1,4 +1,4 @@
-// Album archive: data lives in assets/data/albums.json (one entry per album),
+// Music archive: data lives in assets/data/albums.json,
 // newest-first ordering is a sort, not an assumption about file order.
 const listEl = document.getElementById("album-list");
 const emptyEl = document.getElementById("empty-state");
@@ -27,54 +27,69 @@ function buildAlbumCard(album) {
     const article = document.createElement("article");
     article.className = "flex flex-col md:flex-row items-start p-8 gap-10 album-card border-2 border-on-surface/20 rounded-[32px]";
 
+    const isWrapped = album.kind === "wrapped";
+    if (isWrapped) {
+        article.id = album.slug;
+        article.classList.add("scroll-mt-24");
+    }
+    const blurbPreview = album.blurbPreview ?? album.blurb;
+    const blurbTag = isWrapped ? "div" : "p";
+    const blurbWhitespace = isWrapped ? ' style="white-space: normal;"' : "";
+    const coverAlt = album.coverAlt ?? (album.name + " album cover");
+    const featureLabel = isWrapped ? "Year in Review" : "Album of the Week";
+
+    const credit = isWrapped ? "By " + esc(album.author) : "by " + esc(album.artist);
+    const releaseDetails = isWrapped ? "" : " &middot; " + fmtDuration(album.durationMs);
+
+    const spotifyLink = album.spotify ?
+        '<div class="flex flex-wrap items-center gap-4">' +
+            '<a class="flex items-center gap-2 font-label-md text-primary hover:underline group w-fit" href="' + esc(album.spotify) + '" target="_blank" rel="noopener noreferrer">' +
+                'Listen on Spotify' +
+                '<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>' +
+            '</a>' +
+        '</div>' : "";
+
     article.innerHTML =
         '<div class="w-full md:w-[320px] aspect-square flex-shrink-0 rounded-2xl overflow-hidden bg-primary-container">' +
             '<picture class="w-full h-full block">' +
-                '<img alt="' + esc(album.name) + ' album cover" class="w-full h-full object-cover" src="' + esc("../assets/images/albums/" + album.slug + "-md.avif") + '" width="320" height="320" loading="lazy">' +
+                '<img alt="' + esc(coverAlt) + '" class="w-full h-full object-cover" src="' + esc("../assets/images/albums/" + album.slug + "-md.avif") + '" width="320" height="320" loading="lazy">' +
             '</picture>' +
         '</div>' +
         '<div class="flex flex-col justify-center flex-grow min-w-0">' +
             '<div class="flex items-center gap-3 mb-4">' +
                 '<time class="font-label-sm text-label-sm text-primary uppercase tracking-widest" datetime="' + album.date + '">' + fmtDate(album.date) + '</time>' +
                 '<span class="w-1 h-1 rounded-full bg-outline-variant"></span>' +
-                '<span class="font-label-sm text-label-sm text-on-surface-variant">Album of the Week</span>' +
+                '<span class="font-label-sm text-label-sm text-on-surface-variant">' + featureLabel + '</span>' +
             '</div>' +
             '<h2 class="font-headline-lg text-headline-lg md:text-[36px] text-on-surface mb-1 leading-tight">' + esc(album.name) + '</h2>' +
-            '<p class="text-on-surface-variant font-body-md italic text-lg mb-2">by ' + esc(album.artist) + '</p>' +
-            '<p class="font-label-sm text-on-surface-variant/70 mb-6">Released ' + fmtDate(album.releaseDate) + ' &middot; ' + fmtDuration(album.durationMs) + '</p>' +
+            '<p class="text-on-surface-variant font-body-md italic text-lg mb-2">' + credit + '</p>' +
+            '<p class="font-label-sm text-on-surface-variant/70 mb-6">Released ' + fmtDate(album.releaseDate) + releaseDetails + '</p>' +
             '<div class="blurb-container mb-6">' +
-                '<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed whitespace-pre-line blurb-preview line-clamp-2">' + album.blurb + '</p>' +
-                '<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed whitespace-pre-line blurb-full hidden">' + album.blurb + '</p>' +
+                '<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed whitespace-pre-line blurb-preview line-clamp-2">' + blurbPreview + '</p>' +
+                '<' + blurbTag + ' class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed whitespace-pre-line blurb-full hidden"' + blurbWhitespace + '>' + album.blurb + '</' + blurbTag + '>' +
                 '<button class="read-more-btn flex items-center gap-1.5 font-label-sm text-label-sm text-primary hover:underline mt-2 transition-colors" aria-expanded="false">' +
                     '<span class="read-more-text">Read more</span>' +
                     '<span class="material-symbols-outlined text-[16px] read-more-icon">expand_more</span>' +
                 '</button>' +
             '</div>' +
-            '<div class="flex flex-wrap items-center gap-4">' +
-                '<a class="flex items-center gap-2 font-label-md text-primary hover:underline group w-fit" href="' + esc(album.spotify) + '" target="_blank" rel="noopener noreferrer">' +
-                    'Listen on Spotify' +
-                    '<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">arrow_forward</span>' +
-                '</a>' +
-            '</div>' +
+            spotifyLink +
         '</div>';
     return article;
 }
 
 function sortedAlbums() {
-    const sorted = albums.slice();
     const dir = currentDir === "asc" ? 1 : -1;
-    if (currentField === "name") {
-        sorted.sort((a, b) => dir * a.name.localeCompare(b.name));
-    } else if (currentField === "date") {
-        sorted.sort((a, b) => dir * (new Date(a.date) - new Date(b.date)));
-    } else if (currentField === "releaseDate") {
-        sorted.sort((a, b) => dir * (new Date(a.releaseDate) - new Date(b.releaseDate)));
-    } else if (currentField === "durationMs") {
-        sorted.sort((a, b) => dir * ((a.durationMs || 0) - (b.durationMs || 0)));
-    } else if (currentField === "artist") {
-        sorted.sort((a, b) => dir * a.artist.localeCompare(b.artist));
-    }
-    return sorted;
+    return albums.slice().sort((a, b) => {
+        const left = a[currentField];
+        const right = b[currentField];
+        if (left == null) return right == null ? 0 : 1;
+        if (right == null) return -1;
+        if (currentField === "durationMs") return dir * (left - right);
+        if (currentField === "date" || currentField === "releaseDate") {
+            return dir * (new Date(left) - new Date(right));
+        }
+        return dir * left.localeCompare(right);
+    });
 }
 
 // Renders the first `visibleCount` entries of the current sort. Cards are
@@ -120,7 +135,7 @@ function updatePageUI(shown, total) {
 function wireReadMoreButtons() {
     const buttons = document.querySelectorAll(".read-more-btn");
     for (let i = 0; i < buttons.length; i++) {
-        buttons[i].addEventListener("click", function () {
+        buttons[i].onclick = function () {
             const container = this.closest(".blurb-container");
             const preview = container.querySelector(".blurb-preview");
             const full = container.querySelector(".blurb-full");
@@ -141,7 +156,7 @@ function wireReadMoreButtons() {
                 icon.textContent = "expand_less";
                 this.setAttribute("aria-expanded", "true");
             }
-        });
+        };
     }
 }
 
@@ -201,6 +216,13 @@ fetch("../assets/data/albums.json")
         albums = data;
         updateSortUI();
         renderAlbums();
+
+        const linkedCard = document.getElementById(window.location.hash.slice(1));
+        const linkedBlurb = linkedCard?.querySelector(".read-more-btn");
+        if (linkedBlurb) {
+            linkedBlurb.click();
+            linkedCard.scrollIntoView();
+        }
     })
     .catch(err => {
         const loadingEl = document.getElementById("album-list-loading");

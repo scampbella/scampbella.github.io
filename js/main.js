@@ -31,7 +31,7 @@ if (yearEl) {
     const contentCol = document.getElementById("aotw-content-col");
     const blurb = document.getElementById("aotw-blurb");
     const readMore = document.getElementById("aotw-readmore");
-    if (!coverCol || !contentCol || !blurb || !readMore) return;
+    if (!coverCol || !contentCol || !blurb || !readMore || readMore.hasAttribute("data-always-visible")) return;
 
     const MIN_LINES = 4;
 
