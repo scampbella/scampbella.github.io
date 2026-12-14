@@ -194,6 +194,22 @@ const labels = {
     durationMs: ["Longest first", "Shortest first"]
 };
 
+const sortKey = "music-archive-sort";
+
+function restoreSort() {
+    try {
+        const saved = localStorage.getItem(sortKey);
+        if (!saved) return;
+        const { field, direction } = JSON.parse(saved);
+        if (!Object.hasOwn(labels, field) || !["1", "-1"].includes(direction)) return;
+        for (const input of sort.querySelectorAll("input")) {
+            if (input.value === (input.name === "field" ? field : direction)) input.checked = true;
+        }
+    } catch {
+        // Keep the default order when storage is unavailable or invalid.
+    }
+}
+
 function appendPosts(count) {
     const field = sort.querySelector("[name=field]:checked").value;
     const entries = posts.slice(shown, shown + count);
@@ -207,10 +223,9 @@ function appendPosts(count) {
     placeReader();
 }
 
-function sortArchive(event) {
+function sortArchive() {
     const field = sort.querySelector("[name=field]:checked").value;
     const choices = sort.querySelectorAll("[name=direction]");
-    if (event.target.name === "field") choices[0].checked = true;
     choices.forEach((input, index) => {
         input.nextElementSibling.textContent = labels[field][index];
     });
@@ -222,9 +237,23 @@ function sortArchive(event) {
     const order = field === "name" || field === "artist" ? direction : -direction;
     posts.sort((a, b) => {
         const left = a[field], right = b[field];
+        if (left === right) return b.date.localeCompare(a.date);
         if (left == null || right == null) return Number(left == null) - Number(right == null);
         return order * (typeof left === "number" ? left - right : left.localeCompare(right));
     });
+}
+
+function changeSort(event) {
+    if (event.target.name === "field") sort.querySelector("[name=direction]").checked = true;
+    sortArchive();
+    try {
+        localStorage.setItem(sortKey, JSON.stringify({
+            field: sort.querySelector("[name=field]:checked").value,
+            direction: sort.querySelector("[name=direction]:checked").value
+        }));
+    } catch {
+        // Sorting still works for the current visit.
+    }
     if (active && active.card !== feature) closePost();
     archive.replaceChildren();
     const count = shown;
@@ -251,7 +280,7 @@ sort.addEventListener("toggle", () => {
         window.removeEventListener("resize", positionSort);
     }
 });
-sort.addEventListener("change", sortArchive);
+sort.addEventListener("change", changeSort);
 sort.addEventListener("keydown", event => {
     if (event.key === "Escape") {
         sort.open = false;
@@ -300,6 +329,8 @@ async function loadPosts() {
         return;
     }
     [latest, ...posts] = data.sort((a, b) => b.date.localeCompare(a.date));
+    restoreSort();
+    sortArchive();
     fillCard(feature, latest);
     status.textContent = "";
     document.querySelector("#posts").hidden = false;
