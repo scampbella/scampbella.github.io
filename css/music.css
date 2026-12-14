@@ -11,7 +11,6 @@ body { --accent: var(--music-accent); }
 .cover { width: 100%; }
 .cover img { height: auto; }
 .cover:disabled { cursor: default; }
-.cover:enabled:hover { outline: 3px solid var(--accent); outline-offset: 3px; }
 .meta, .by time, legend {
     font: 500 11px/1.4 var(--mono);
     text-transform: uppercase;
