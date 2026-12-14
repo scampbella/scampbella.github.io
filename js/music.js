@@ -133,8 +133,9 @@ function closePost() {
 }
 
 function openPost(card, post, rest) {
-    if (active) closePost();
     const button = card.querySelector(".read");
+    const buttonTop = button.getBoundingClientRect().top;
+    if (active) closePost();
     const panel = document.querySelector("#reader").content.firstElementChild.cloneNode(true);
     panel.id = "open-post";
     panel.querySelector("h3").textContent = post.name;
@@ -150,7 +151,8 @@ function openPost(card, post, rest) {
     if (post.spotify) close.before(spotifyLink(post));
     close.addEventListener("click", () => {
         closePost();
-        button.focus();
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: "nearest" });
     });
     button.textContent = "Show less";
     button.setAttribute("aria-label", "Show less of " + post.name);
@@ -159,7 +161,20 @@ function openPost(card, post, rest) {
     active = { card, post, button, panel };
     placeReader();
     panel.focus({ preventScroll: true });
-    panel.scrollIntoView({ block: "start" });
+
+    // Removing a previous story above this row can move the clicked button.
+    const shift = button.getBoundingClientRect().top - buttonTop;
+    if (shift) window.scrollBy(0, shift);
+
+    // Leave the card and excerpt in view. Reveal only the first few lines if needed.
+    const reveal = Math.min(180, window.innerHeight * 0.3);
+    const overflow = panel.getBoundingClientRect().top + reveal - window.innerHeight;
+    if (overflow > 0) {
+        window.scrollBy({
+            top: overflow,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+        });
+    }
 }
 
 const labels = {
