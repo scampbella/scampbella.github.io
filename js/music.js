@@ -230,7 +230,7 @@ for (const type of ["pointerdown", "focusin"]) {
 more.addEventListener("click", () => {
     const start = shown;
     appendPosts(pageSize);
-    archive.querySelectorAll(".entry")[start].querySelector("button").focus();
+    archive.querySelectorAll(".entry")[start].querySelector("button").focus({ preventScroll: true });
 });
 new ResizeObserver(placeReader).observe(archive);
 
