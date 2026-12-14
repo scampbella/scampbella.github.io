@@ -1,383 +1,45 @@
-<!DOCTYPE html>
-<html class="scroll-smooth" lang="en">
-
+<!doctype html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>Scott Campbell</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Home</title>
+    <meta name="description" content="Music and games by Scott Campbell.">
     <meta property="og:title" content="Scott Campbell">
-    <meta property="og:description" content="Scott Campbell's personal website and portfolio.">
-    <meta property="og:image" content="https://scampbella.github.io/favicon.svg">
-    <meta property="og:url" content="https://scampbella.github.io/">
-    <meta name="twitter:card" content="summary">
-    <meta name="description" content="Scott Campbell's personal website and portfolio.">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="canonical" href="https://scampbella.github.io/">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <!-- Material Symbols -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
-        rel="stylesheet">
-    <!-- Google Fonts -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Geist:wght@100..900&amp;family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&amp;display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/tailwind.css">
+    <meta property="og:description" content="Music and games by Scott Campbell.">
+    <meta property="og:image" content="https://scottcampbell.me/favicon.svg">
+    <link rel="canonical" href="https://scottcampbell.me/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/site.css">
+    <link rel="stylesheet" href="/css/home.css">
+    <script type="module" src="/js/eyes.js"></script>
 </head>
-
-<body class="bg-background text-on-background font-body-md overflow-x-hidden">
-    <a href="#main-content"
-        class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-primary focus:text-on-primary focus:rounded-full">Skip
-        to content</a>
-    <!-- TopNavBar -->
-    <header class="fixed top-0 w-full z-50 bg-background border-b border-outline-variant/30">
-        <nav class="items-center max-w-container-max mx-auto px-margin-desktop py-4 transition-all duration-300 flex">
-            <a href="./"
-                class="font-headline-md text-headline-md font-bold tracking-tighter text-on-surface mr-auto uppercase hover:text-primary transition-colors">SC</a>
-            <div class="flex items-center gap-10">
-                <div class="hidden md:flex items-center gap-10">
-                    <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md active-nav"
-                        aria-current="page" href="./">Home</a>
-                    <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md"
-                        href="albums/">Music</a>
-                    <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md"
-                        href="games/">Games</a>
-                </div>
-            </div>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+        <nav aria-label="Main">
+            <a class="brand" href="/" aria-label="Scott Campbell home">SC</a>
+            <a href="/" aria-current="page">Home</a>
+            <a href="/music/">Music</a>
+            <a href="/games/">Games</a>
+            <button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"></button>
         </nav>
     </header>
-    <main id="main-content">
-        <!-- Hero Section - Full Height -->
-        <section
-            class="min-h-screen flex flex-col justify-center items-center max-w-container-max mx-auto px-margin-desktop text-center relative flex-grow">
-            <h1
-                class="font-display-lg text-[100px] md:text-[140px] leading-[0.9] mb-0 tracking-[-0.05em] font-extrabold text-on-surface uppercase flex flex-col items-center w-full">
-                <span class="pr-20 md:pr-[280px]">Scott</span>
-                <span class="pl-20 md:pl-[280px]">Campbell</span>
-            </h1>
-            <div
-                class="absolute bottom-10 left-0 right-0 flex flex-col items-center gap-2 text-on-surface-variant animate-bounce">
-                <span class="font-label-sm uppercase tracking-widest text-[10px]">Scroll to explore</span>
-                <span class="material-symbols-outlined text-2xl">expand_more</span>
-            </div>
-        </section>
-        <!-- OSU Computer Hardware Club -->
-        <section class="bg-surface-container-lowest py-section-gap border-y border-outline-variant/30">
-            <div class="max-w-container-max mx-auto px-margin-desktop">
-                <div class="flex flex-col md:flex-row gap-16 items-center">
-                    <div class="w-full md:w-1/2">
-                        <span class="text-primary font-label-md tracking-[0.2em] mb-6 block uppercase">Campus
-                            Community</span>
-                        <h2 class="text-on-surface font-headline-lg text-headline-lg md:text-[56px] leading-tight mb-8">
-                            Computer Hardware Club at OSU</h2>
-                        <p class="text-on-surface-variant font-body-lg text-body-lg mb-10 max-w-lg leading-relaxed">
-                            A laid back community for hardware enthusiasts, engineers, and gamers. We host meetings that
-                            range from informational lessons on things like CUDA and Docker to fun team building games
-                            like
-                            computer themed Jeopardy and prime number script contests.</p>
-                        <div class="flex flex-col gap-4 mb-10">
-                            <div class="flex items-center gap-4 text-on-surface">
-                                <span class="material-symbols-outlined text-primary">precision_manufacturing</span>
-                                <span class="font-body-lg">Bi-weekly workshops</span>
-                            </div>
-                            <div class="flex items-center gap-4 text-on-surface">
-                                <span class="material-symbols-outlined text-primary">settings_input_component</span>
-                                <span class="font-body-lg">Learning opportunities open to all!</span>
-                            </div>
-                        </div>
-                        <a class="bg-primary text-on-primary px-10 py-4 rounded-full font-label-md hover:opacity-90 transition-all inline-flex items-center gap-3"
-                            href="https://computerhardwareclub.org/" target="_blank" rel="noopener noreferrer">
-                            Visit Club Website <span class="material-symbols-outlined">open_in_new</span>
-                        </a>
-                    </div>
-                    <div class="w-full md:w-1/2 relative group">
-                        <div class="w-full aspect-square rounded-3xl overflow-hidden border border-on-surface/20">
-                            <picture class="w-full h-full block">
-                                <img alt="Computer Hardware Enthusiasts"
-                                    class="w-full h-full object-cover rounded-3xl border-2 border-on-surface/20"
-                                    src="assets/images/chclogo-md.avif" width="320" height="320">
-                            </picture>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- Album of the Week -->
-        <section class="bg-surface-container-lowest py-section-gap border-y border-outline-variant/30">
-            <div class="max-w-container-max mx-auto px-margin-desktop">
-                <div class="flex flex-col md:flex-row gap-16 items-center">
-                    <div class="w-full md:w-1/2 relative group" id="aotw-cover-col">
-                        <div
-                            class="absolute -inset-4 bg-primary/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700">
-                        </div>
-                        <picture class="relative w-full aspect-square block">
-                            <img alt="Spotify logo in yellow, green, blue, and purple on a dark background."
-                                class="w-full h-full object-cover rounded-3xl border-2 border-on-surface/20"
-                                src="assets/images/albums/spotify-wrapped-2026-md.avif" width="320" height="320">
-                        </picture>
-                    </div>
-                    <div class="w-full md:w-1/2" id="aotw-content-col">
-                        <span class="text-primary font-label-md tracking-[0.2em] mb-4 block uppercase">Album of
-                            the Week</span>
-                        <h2 class="font-headline-lg text-[48px] md:text-[64px] mb-2 text-on-surface">
-                            Spotify Wrapped 2026</h2>
-                        <p class="text-on-surface-variant font-body-md italic text-lg">By Scott</p>
-                        <p class="font-label-sm text-on-surface-variant/50 mt-1 mb-6">Released December 2, 2026</p>
-                        <p id="aotw-blurb" class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-                            Wrapped 2026 is here! Who's excited??? I'm excited!!! This is one of my favorite yearly traditions where everyone can see who listened to the most music possible.</p>
-                        <a id="aotw-readmore" href="albums/#spotify-wrapped-2026" data-always-visible
-                            class="block font-label-sm text-label-sm text-primary hover:underline mt-2 transition-colors">
-                            Read more</a>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- Redesigned Personal Computers Section -->
-        <section class="bg-surface-container-lowest py-section-gap border-t border-outline-variant/30">
-            <div class="max-w-container-max mx-auto px-margin-desktop">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center mb-16">
-                    <div class="max-w-xl">
-                        <span class="text-primary font-label-md tracking-[0.2em] mb-4 block uppercase">My
-                            workflow</span>
-                        <h2 class="font-headline-lg text-headline-lg md:text-[48px] text-on-surface mb-4">Personal
-                            Computers</h2>
-                        <p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-                            These beautiful machines power all the work I do every day from school to 
-                            building this very website!</p>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
-                    <!-- MacBook Air M3 - Large Highlight -->
-                    <div
-                        class="md:col-span-6 group computer-card border-2 border-on-surface/20 p-8 rounded-[32px] flex flex-col justify-between">
-                        <div>
-                            <div
-                                class="w-full aspect-[4/3] bg-surface-container rounded-2xl mb-8 flex items-center justify-center overflow-hidden">
-                                <picture class="w-full h-full block">
-                                    <img alt="MacBook Air M3" class="w-full h-full object-contain"
-                                        src="assets/images/macbook-md.avif" width="800" height="600">
-                                </picture>
-                            </div>
-                            <span
-                                class="inline-block px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label-sm mb-4">Primary
-                                Laptop</span>
-                            <h4 class="font-headline-md text-on-surface mb-2">MacBook Air M3</h4>
-                            <p class="text-on-surface-variant font-body-lg text-body-lg leading-relaxed">This fanless
-                                leighweight design marvel is my
-                                main device for schoolwork and writing code.</p>
-                        </div>
-                        <div
-                            class="mt-6 pt-4 border-t border-on-surface/20 flex items-start gap-2 text-on-surface-variant font-body-md text-sm italic">
-                            <span class="material-symbols-outlined text-primary text-lg flex-shrink-0">lightbulb</span>
-                            <p>Fun Fact: This model of the M3 Air was the last MacBook Apple ever shipped with
-                                8gb of unified memory. Lucky me!</p>
-                        </div>
-                        <div class="mt-8 pt-6 border-t border-on-surface/20">
-                            <div class="flex justify-between items-center text-sm font-label-md">
-                                <span class="text-on-surface-variant">Apple M3 8-Core CPU</span>
-                                <span class="text-primary">8GB Unified Memory</span>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Zenbook S16 -->
-                    <div
-                        class="group computer-card border-2 border-on-surface/20 p-8 rounded-[32px] flex flex-col justify-between md:col-span-6">
-                        <div>
-                            <div
-                                class="w-full aspect-[4/3] bg-surface-container rounded-2xl mb-8 flex items-center justify-center overflow-hidden">
-                                <picture class="w-full h-full block">
-                                    <img alt="Zenbook S16" class="w-full h-full object-contain"
-                                        src="assets/images/zenbook-md.avif" width="800" height="600">
-                                </picture>
-                            </div>
-                            <span
-                                class="inline-block px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm mb-4">Windows/Linux
-                                Laptop</span>
-                            <h4 class="font-headline-md text-on-surface mb-2">Zenbook S16</h4>
-                            <p class="text-on-surface-variant font-body-lg text-body-lg leading-relaxed">
-                                What an interesting laptop this is. I use it mostly for troubleshooting and tinkering.
-                            </p>
-                        </div>
-                        <div
-                            class="mt-6 pt-4 border-t border-on-surface/20 flex items-start gap-2 text-on-surface-variant font-body-md text-sm italic">
-                            <span class="material-symbols-outlined text-primary text-lg flex-shrink-0">lightbulb</span>
-                            <p>
-                                Fun Fact: This laptop has a Radeon 890m which is comparable to a GTX 1070. It only took 8
-                                years to get an iGPU that rivals one of Nvidia's 2016 flagship dGPUs while drawing 1/8th 
-                                of the power.
-                            </p>
-                        </div>
-                        <div class="mt-8 pt-6 border-t border-on-surface/20">
-                            <div class="flex justify-between items-center text-sm font-label-md">
-                                <span class="text-on-surface-variant">Ryzen AI 9 HX 370</span>
-                                <span class="text-primary">32GB LPDDR5X</span>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- 5080 PC - Horizontal Wide -->
-                    <div
-                        class="md:col-span-12 group computer-card border-2 border-on-surface/20 p-8 md:p-12 rounded-[32px] flex flex-col md:flex-row items-center gap-8">
-                        <div class="w-full md:w-1/2 order-2 md:order-1">
-                            <span
-                                class="inline-block px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label-sm mb-4">Workstation
-                                / Gaming</span>
-                            <h4 class="font-headline-md text-headline-md text-on-surface mb-2">PLSWORK2024</h4>
-                            <p class="text-on-surface-variant font-body-lg text-body-lg leading-relaxed mb-6">
-                                This is my super awesome pc that never gives me issues! It's a mangled mess that has been
-                                proceduraly upgraded over the last few years. Current picture is a bit outdated, the 
-                                4070 Super is no more :(</p>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/10">
-                                    <span class="block text-primary font-bold mb-1">RTX 5080</span>
-                                    <span class="text-xs text-on-surface-variant uppercase font-label-sm">GPU</span>
-                                </div>
-                                <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/10">
-                                    <span class="block text-primary font-bold mb-1">Ryzen 7 7800X3D</span>
-                                    <span class="text-xs text-on-surface-variant uppercase font-label-sm">CPU</span>
-                                </div>
-                            </div>
-                            <div
-                                class="mt-6 pt-4 border-t border-on-surface/20 flex items-start gap-2 text-on-surface-variant font-body-md text-sm italic">
-                                <span
-                                    class="material-symbols-outlined text-primary text-lg flex-shrink-0">lightbulb</span>
-                                <p>Fun Fact: This computer has had 4 different motherboards, two of which were broken on 
-                                    arrival, and one of which died!</p>
-                            </div>
-                        </div>
-                        <div class="w-full md:w-1/2 order-1 md:order-2 flex items-center justify-center">
-                            <div
-                                class="w-full aspect-[4/3] bg-surface-container rounded-[32px] flex items-center justify-center overflow-hidden">
-                                <picture class="w-full h-full block">
-                                    <img alt="PLSWORK2024 PC" class="w-full h-full object-cover"
-                                        src="assets/images/blogs/How_I_Built_PLSWORK2024/pc-md.avif" width="800"
-                                        height="600">
-                                </picture>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <!-- Hidden class-assignment page: no nav link, no visible entry point.
-             Open with #about (e.g. scottcampbell.me/#about) or press "a".
-             To remove: delete this section and the "about" block in js/main.js. -->
-        <section class="bg-surface-container-lowest py-section-gap border-t border-outline-variant/30 scroll-mt-24"
-            hidden id="about">
-            <div class="max-w-container-max mx-auto px-margin-desktop">
-                <div class="max-w-3xl mb-16">
-                    <span class="text-primary font-label-md tracking-[0.2em] mb-4 block uppercase">About</span>
-                    <h2 class="font-headline-lg text-headline-lg md:text-[56px] text-on-surface mb-8">Bio</h2>
-                    <p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed mb-6">
-                        I am a data science student at Oregon State University and am interested in exploring the 
-                        field as much as I can. I love how data science can be applied to any field. It’s perfect 
-                        for me because I like to work on varied projects and want to be able to keep learning and 
-                        building skills throughout my career. I want to be able to apply my skills to any problem 
-                        that is presented, and that is what I find so exciting about data science.</p>
-                    <p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-                        I have experience working with EEG signals to create visualization and exploration tools. 
-                        These tools help people of all experience levels explore the most complex organ in the 
-                        human body: the brain! This taught me how important communicating is, since information 
-                        is no good if the people who need it don’t understand it. This has been apparent in the 
-                        Computer Hardware Club that I run, where we teach complex topics to members with no 
-                        experience.</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <!-- Skills -->
-                    <div class="border-2 border-on-surface/20 bg-surface-container p-8 md:p-10 rounded-[32px]">
-                        <h3 class="font-headline-md text-headline-md text-on-surface mb-2">Skills</h3>
-                        <p class="text-on-surface-variant font-body-md mb-8">Some skills I'm developing:</p>
-                        <div class="flex flex-wrap gap-3">
-                            <span
-                                class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md">Python</span>
-                            <span
-                                class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md">SQL</span>
-                            <span
-                                class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md">R</span>
-                            <span
-                                class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md">Statistical
-                                Analysis</span>
-                            <span
-                                class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md">Probability</span>
-                            <span
-                                class="px-4 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md">Communication
-                                and Professionalism</span>
-                        </div>
-                    </div>
-                    <!-- Projects -->
-                    <div class="border-2 border-on-surface/20 bg-surface-container p-8 md:p-10 rounded-[32px]">
-                        <h3 class="font-headline-md text-headline-md text-on-surface mb-2">Projects</h3>
-                        <p class="text-on-surface-variant font-body-md mb-8">Check out some projects I've worked on:
-                        </p>
-                        <ul class="flex flex-col gap-8">
-                            <li>
-                                <a class="text-primary font-headline-md inline-flex items-center gap-2 hover:underline"
-                                    href="https://maps.soundtrip.ai" target="_blank" rel="noopener noreferrer">
-                                    Soundtrip <span class="material-symbols-outlined text-lg">open_in_new</span></a>
-                                <p class="text-on-surface-variant font-body-md mt-1">A relaxing 3D audio experience.
-                                </p>
-                            </li>
-                            <li>
-                                <a class="text-primary font-headline-md inline-flex items-center gap-2 hover:underline"
-                                    href="https://soundtrip.health/nouscope" target="_blank"
-                                    rel="noopener noreferrer">
-                                    Nouscope <span class="material-symbols-outlined text-lg">open_in_new</span></a>
-                                <p class="text-on-surface-variant font-body-md mt-1">An EEG data visualizer for
-                                    reviewing live or prerecorded data.</p>
-                            </li>
-                        </ul>
-                        <p class="text-on-surface-variant/60 font-body-md italic mt-8">Other projects live on this
-                            site!</p>
-                    </div>
-                </div>
-                <div class="max-w-3xl mt-16">
-                    <h2 class="font-headline-lg text-headline-lg md:text-[56px] text-on-surface mb-8">Career Goals</h2>
-                    <p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed mb-6">
-                        My career goal is to become a data science consultant. I would like to start on a small
-                        team where I can work on the entire pipeline of a project first to get serious and
-                        in-depth experience before moving into consulting. I am most interested in the variety
-                        that consulting provides since it will allow me to express my skills in different ways
-                        and keep learning all throughout my career. Regardless of what project I work on, I’ll be
-                        able to learn about the subject hands-on and investigate before applying my data science
-                        skills and coming up with a solution.</p>
-                    <p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-                        Another reason I’m interested in consulting is because it is very heavy in communication
-                        and I have found that very rewarding in the past. In my club I have run workshops that
-                        required me to teach complex topics to people of different skill levels. I’ve had to
-                        figure out how to explain things most effectively for different people. I’ve had to find
-                        out how they learned best and adapt to their needs. Seeing members of my club go from
-                        being brand new at a subject to coming back the next year and showing off a project they
-                        made with that information is absolutely amazing. That same process is exactly how
-                        consulting operates and that’s why I want to do it.</p>
-                </div>
-            </div>
-        </section>
+    <main id="main" class="center" aria-label="Home">
+        <div class="eyes" aria-hidden="true">
+            <span></span>
+            <span></span>
+        </div>
     </main>
-    <!-- Footer -->
-    <footer class="w-full py-12 bg-surface-container-lowest border-t border-outline-variant/30">
-        <div class="max-w-container-max mx-auto px-margin-desktop flex flex-col items-center gap-8">
-            <div class="flex flex-wrap justify-center gap-8 text-on-surface-variant font-label-md">
-                <a class="hover:text-primary transition-colors duration-200"
-                    href="https://www.linkedin.com/in/scott-campbell-891547381/" target="_blank"
-                    rel="noopener noreferrer">LinkedIn</a>
-                <a class="hover:text-primary transition-colors duration-200" href="https://github.com/scampbella"
-                    target="_blank" rel="noopener noreferrer">GitHub</a>
-                <a class="hover:text-primary transition-colors duration-200" href="assets/scottcampbell.pdf"
-                    download>Resume</a>
-                <a class="hover:text-primary transition-colors duration-200"
-                    href="mailto:mail@scottcampbell.me">Email</a>
-            </div>
-            <div class="text-[11px] uppercase tracking-widest text-on-surface-variant/60 font-label-sm text-center">
-                © <span id="year">2026</span> Scott Campbell
-                <span class="italic block mt-1 opacity-80"
-                    style="text-transform: none; color: var(--ct-on-surface-variant);">Optimized for <span
-                        style="letter-spacing: 0.25em; font-weight: bold; margin-right: -0.25em;">OLED</span></span>
-            </div>
+    <footer>
+        <small>© 2027 Scott Campbell</small>
+        <div>
+            <a href="https://www.linkedin.com/in/scott-campbell-891547381/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://github.com/scampbella" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="/assets/scottcampbell.pdf" download>Resume</a>
+            <a href="mailto:mail@scottcampbell.me">Email</a>
         </div>
     </footer>
-    <script src="js/main.js"></script>
 </body>
-
 </html>

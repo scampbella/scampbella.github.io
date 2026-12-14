@@ -1,0 +1,31 @@
+.eyes {
+    display: flex;
+    gap: 4px;
+}
+
+.eyes span {
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 48px;
+    border: 2.5px solid;
+    border-radius: 50%;
+}
+
+.eyes span::after {
+    content: "";
+    width: 18px;
+    height: 24px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: var(--gaze, translate(4px, 3px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .eyes span { animation: blink 15s ease-in-out infinite; }
+
+    @keyframes blink {
+        25%, 26.2%, 68%, 69.2%, 92%, 93.2% { transform: scaleY(1); }
+        25.5%, 68.5%, 92.5% { transform: scaleY(.06); }
+    }
+}

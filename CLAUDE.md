@@ -1,7 +1,7 @@
 # scampbella.github.io — notes for agents
 
 Personal static site hosted on GitHub Pages (`<user>.github.io` repo). Plain
-HTML/CSS/JS for the main pages, Tailwind for styling, vanilla TypeScript for
+HTML/CSS/JS for the main pages, Tailwind for the unlisted blog, vanilla TypeScript for
 games. See `readme.md` for the directory structure and build commands.
 
 ## ⚠️ No CI — built files must be committed
@@ -12,7 +12,7 @@ generated files have to be committed alongside their sources, or the live
 site silently goes stale:
 
 - `css/tailwind.css` — rebuild with `npm run build:css` after editing
-  `css/style.css`.
+  `css/style.css`, `js/main.js` or the blog. The main pages load `css/site.css` and page styles directly.
 - `games/yahtzee/game.js` — rebuild with `node build.mjs` (from
   `games/yahtzee/`) after editing anything under `src/`. See
   `games/yahtzee/CLAUDE.md` for the full yahtzee build/ruleset notes — that
@@ -57,7 +57,7 @@ run the conversion script, commit only the resulting `-md.avif`, and delete
 the original from your working copy (or leave it — it's gitignored, but
 don't `git add` it).
 
-The `album-of-the-week` skill (`~/.claude/skills/album-of-the-week/SKILL.md`)
+The `album-of-the-week` skill (`.claude/skills/album-of-the-week/SKILL.md`)
 follows this same single-size convention when adding a new album cover.
 
 ## Game structure

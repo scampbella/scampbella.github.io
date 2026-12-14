@@ -1,11 +1,11 @@
 ---
 name: album-of-the-week
-description: "Update the Album of the Week on scampbella.github.io. Provide a Spotify album URL and a blurb; the skill fetches metadata, downloads + converts cover art, proofs the blurb for spelling, and updates index.html and assets/data/albums.json."
+description: "Add an album post to Scott’s Music Corner using a Spotify album URL and Scott’s blurb. Fetch metadata, convert the cover, proofread spelling and update assets/data/albums.json."
 ---
 
-# Album of the Week
+# Scott’s Music Corner
 
-Update the Album of the Week section on the homepage and add the entry to the rotation archive — all in one shot.
+Use the existing `/album-of-the-week` command whenever Scott has a post to share. There is no weekly schedule. The Music page reads the data file directly. Leave the homepage and page templates alone.
 
 ## Usage
 
@@ -25,8 +25,8 @@ Or provide everything inline:
 3. Downloads the full-size cover art (kept locally, not committed)
 4. Converts it to a single AVIF (`-md.avif` at 1280w) — the only file committed to git
 5. Proofs the blurb: fixes spelling mistakes, leaves grammar alone but flags major errors
-6. Updates `index.html` — replaces the entire "Album of the Week" section
-7. Prepends the new album to the array in `assets/data/albums.json`
+6. Copies the opening sentences to `blurbPreview` and saves the complete post in `blurb`
+7. Adds the entry to `assets/data/albums.json`
 
 ## Step-by-Step
 
@@ -114,7 +114,7 @@ Replace `<slug>` with the actual slug.
 
 ### Step 4 — Proof the Blurb
 
-Scan the blurb text for **spelling mistakes** and fix them in place (both the `assets/data/albums.json` entry and the `index.html` section use the corrected text).
+Scan the blurb for **spelling mistakes** and correct them before selecting the excerpt.
 
 - Fix only clear misspellings/typos: doubled or dropped letters, transposed characters, wrong character substitutions (e.g. `recieve` → `receive`, `genious` → `genius`), accidental missing spaces at sentence boundaries.
 - **Do not fix grammar, style, or punctuation** — Scott's voice is deliberate and casual (e.g. "the kinda guy", run-ons, `!!!`). Leave it exactly as written.
@@ -124,7 +124,7 @@ Scan the blurb text for **spelling mistakes** and fix them in place (both the `a
 
 ### Step 5 — Update `assets/data/albums.json`
 
-The archive data lives in `assets/data/albums.json` — a JSON array of album objects, rendered by `js/albums.js` on the `albums/` page (it fetches the file at runtime, supports sorting, shows 10 at a time with a Load-more button, and builds cover paths as `../assets/images/albums/<slug>-md.avif`). New albums go at the beginning (index 0 of the array); the page sorts client-side, but keeping the file newest-first matches the default view.
+Insert the new entry at the beginning of `assets/data/albums.json`. The Music page at `/music/` uses `js/music.js` to feature the newest post by date and put the others in the archive. Use a unique slug so old links and covers keep working.
 
 The album object structure:
 
@@ -137,6 +137,7 @@ The album object structure:
     "releaseDate": "<YYYY-MM-DD>",
     "durationMs": 0,
     "spotify": "<original spotify URL>",
+    "blurbPreview": "<opening sentences copied from the blurb>",
     "blurb": "<blurb text>"
 }
 ```
@@ -145,102 +146,20 @@ The album object structure:
 
 For the **blurb**: plain JSON string escaping (`"` → `\"`, no backslash-escaping of `&`). Any `<i>` or `</i>` HTML tags must be left as-is (the blurb renders as innerHTML). Unicode characters (em dashes, smart quotes) are kept as literal Unicode.
 
+**Scott's Music Corner — featured post excerpt.** After proofreading, copy the first few complete sentences (usually two or three) verbatim into `blurbPreview`. Choose a natural stopping point and preserve Scott's punctuation and formatting. Keep the entire post, including those sentences, in `blurb`. Never write a separate summary.
+
+Only the latest post shows this excerpt. **Read post** reveals the remaining text without repeating the opening. Archive entries show no excerpt and open the full post from the beginning. Apply this split on both desktop and mobile. If the excerpt covers the whole post, there is nothing to expand.
+
 For **durationMs**: convert the `H:MM:SS` or `MM:SS` string to total milliseconds:
 - `MM:SS` → `(M * 60 + S) * 1000`
 - `H:MM:SS` → `(H * 3600 + M * 60 + S) * 1000`
 
 Check syntax with `node -e "JSON.parse(require('fs').readFileSync('assets/data/albums.json','utf8'))"`.
 
-### Step 6 — Update `index.html`
+### Step 6 — Verify
 
-Replace the entire Album of the Week section in `index.html`. The section is a `<section>` with the comment `<!-- Album of the Week -->` directly above it. The section starts at that comment and ends at the closing `</section>` tag before `<!-- Redesigned Personal Computers Section -->`.
-
-Use the `SWAP` or `SWAP.BLK` edit on the section. The replacement HTML follows this exact template (substitute `{{...}}` placeholders):
-
-```html
-        <!-- Album of the Week -->
-        <section class="bg-surface-container-lowest py-section-gap border-y border-outline-variant/30">
-            <div class="max-w-container-max mx-auto px-margin-desktop">
-                <div class="flex flex-col md:flex-row gap-16 items-center">
-                    <div class="w-full md:w-1/2 relative group" id="aotw-cover-col">
-                        <div
-                            class="absolute -inset-4 bg-primary/10 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700">
-                        </div>
-                        <picture class="relative w-full aspect-square block">
-                            <img alt="Album Cover"
-                                class="w-full h-full object-cover rounded-3xl border-2 border-on-surface/20"
-                                src="assets/images/albums/{{slug}}-md.avif" width="320" height="320">
-                        </picture>
-
-                    </div>
-                    <div class="w-full md:w-1/2" id="aotw-content-col">
-                        <span class="text-primary font-label-md tracking-[0.2em] mb-4 block uppercase">Currently
-                            Listening</span>
-                        <h2 class="font-headline-lg text-[48px] md:text-[64px] mb-2 text-on-surface">Album of the Week
-                        </h2>
-                        <div class="mb-8">
-                            <h3 class="text-on-surface font-headline-md text-2xl">{{name_html}}</h3>
-                            <p class="text-on-surface-variant font-body-md italic text-lg">by {{artist_html}}</p>
-{{duration_line}}
-                        </div>
-                        <div class="mb-10">
-                            <p id="aotw-blurb" class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-                                {{blurb_html}}</p>
-                            <a id="aotw-readmore" href="albums/"
-                                class="hidden font-label-sm text-label-sm text-primary hover:underline mt-2 transition-colors">Read
-                                more</a>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-6">
-                            <a class="flex items-center gap-3 px-6 py-2.5 rounded-full border-2 border-[#1DB954] text-[#1DB954] hover:bg-[#1DB954]/10 transition-all font-label-md group"
-                                href="{{spotify_url}}" target="_blank"
-                                rel="noopener noreferrer">
-                                Listen on Spotify <span
-                                    class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-```
-
-The `id="aotw-cover-col"`, `id="aotw-content-col"`, `id="aotw-blurb"`, and
-`id="aotw-readmore"` hooks are load-bearing — `js/main.js` uses them to cap
-the blurb's height at the cover's height on desktop, cropping it and
-revealing the "Read more" link (which points to `albums/`, not an inline
-expand) whenever the text would otherwise make the content column taller
-than the cover. Keep these ids exactly as shown; don't rename or drop them.
-
-**Placeholder substitutions:**
-
-- `{{slug}}` — the safe filename slug from Step 2
-- `{{name_html}}` — album name, HTML-escaped: `&` → `&amp;`, `"` → `&quot;`, `<` → `&lt;`, `>` → `&gt;`
-- `{{artist_html}}` — artist name, same HTML escaping
-- `{{blurb_html}}` — blurb text, with `<i>` and `</i>` tags preserved but `&`, `"`, `<` (outside `<i>`), `>` (outside `<i>`) escaped. Smart quotes and em dashes are fine as literal Unicode.
-- `{{spotify_url}}` — the original Spotify album URL, HTML-escaped (`&` → `&amp;`, `"` → `&quot;`)
-- `{{duration_line}}` — if both release date AND duration are known:
-  ```
-                          <p class="font-label-sm text-on-surface-variant/50 mt-1">Released {{release_date_formatted}} · {{duration_formatted}}</p>
-  ```
-  If only release date is known:
-  ```
-                          <p class="font-label-sm text-on-surface-variant/50 mt-1">Released {{release_date_formatted}}</p>
-  ```
-  If only duration is known:
-  ```
-                          <p class="font-label-sm text-on-surface-variant/50 mt-1">{{duration_formatted}}</p>
-  ```
-  If neither is known, use an empty string for `{{duration_line}}`.
-
-**Formatting helpers:**
-- `{{release_date_formatted}}` — format `YYYY-MM-DD` as `Month DD, YYYY` (e.g. `March 12, 2001`)
-- `{{duration_formatted}}` — format milliseconds as total minutes and seconds, `M:SS` with no hour rollover, zero-padded seconds (e.g. `60:50`, `75:42`)
-
-### Step 7 — Verify
-
-After all edits, check:
-- `index.html` has the new album info with correct cover path
-- `assets/data/albums.json` has the new album object at index 0 and parses (`node -e "JSON.parse(require('fs').readFileSync('assets/data/albums.json','utf8'))"`)
-- Cover image exists: `assets/images/albums/<slug>-md.avif`
-- `git status` shows only the `-md.avif` as new/untracked for this album — the downloaded `<slug>.jpg` original should not appear (it's gitignored)
-
+- Check the cover exists at `assets/images/albums/<slug>-md.avif`.
+- Open `/music/#<slug>` and verify the artwork, date, artist, Spotify link and complete text.
+- Check the featured post on desktop and mobile. The opening should appear exactly once across the excerpt and the expanded text.
+- Check that the preceding post opens from the beginning in the archive.
+- Check `git status` for the data file and the converted cover. Keep the downloaded original out of git.

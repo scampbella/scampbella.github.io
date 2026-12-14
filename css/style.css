@@ -69,16 +69,6 @@ textarea,
     -webkit-backdrop-filter: blur(12px);
 }
 
-.computer-card {
-    background: var(--ct-surface-container);
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.computer-card:hover {
-    transform: translateY(-8px);
-    border-color: var(--ct-primary);
-}
-
 .blog-post-card {
     background: var(--ct-surface-container-lowest);
     border-radius: 32px;
@@ -88,42 +78,6 @@ textarea,
 
 .blog-post-card:hover {
     transform: translateY(-8px);
-    border-color: var(--ct-primary);
-}
-
-.game-card {
-    background: var(--ct-surface-container-lowest);
-    border-radius: 32px;
-    overflow: hidden;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.game-card:hover {
-    transform: translateY(-8px);
-    border-color: var(--ct-primary);
-}
-
-.album-card {
-    background: var(--ct-surface-container-lowest);
-    border-radius: 32px;
-    overflow: hidden;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.album-card:hover {
-    transform: translateY(-8px);
-    border-color: var(--ct-primary);
-}
-
-/* Archive blurbs are populated from JS and use newlines to mark paragraphs. */
-.album-card .blurb-preview,
-.album-card .blurb-full {
-    white-space: pre-line;
-}
-
-.active-sort-field {
-    background: var(--ct-primary-container);
-    color: var(--ct-on-primary-container);
     border-color: var(--ct-primary);
 }
 

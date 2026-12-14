@@ -6,8 +6,7 @@
  * ./games/**\/*.html content glob scanning these files produces no new
  * utilities and leaves css/tailwind.css byte-identical.
  *
- * Palette picks up games/casino/cover.svg (#10b981 -> #064e3b) so the pages
- * match the card that links to them from games/index.html.
+ * The cover in assets/ uses the solid --felt color.
  */
 
 /* === Reset === */
