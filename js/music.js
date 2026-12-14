@@ -2,12 +2,16 @@ const feature = document.querySelector(".feature");
 const archive = document.querySelector(".archive");
 const more = document.querySelector(".more");
 const sort = document.querySelector(".sort");
+const search = document.querySelector(".search input");
+const searchStatus = document.querySelector(".search-status");
 const status = document.querySelector("#status");
 const pageSize = 6;
 
 let latest;
 let latestBody;
 let posts = [];
+let results = [];
+let archiveLimit = 3;
 let shown = 0;
 let active = null;
 
@@ -212,15 +216,41 @@ function restoreSort() {
 
 function appendPosts(count) {
     const field = sort.querySelector("[name=field]:checked").value;
-    const entries = posts.slice(shown, shown + count);
+    const entries = results.slice(shown, shown + count);
     for (const post of entries) {
         const card = document.querySelector("#entry").content.firstElementChild.cloneNode(true);
         fillCard(card, post, field);
         archive.append(card);
     }
     shown += entries.length;
-    more.hidden = shown === posts.length;
+    more.hidden = shown === results.length;
+    if (results === posts) archiveLimit = shown;
     placeReader();
+}
+
+function searchText(text) {
+    return text.toLowerCase().normalize("NFD").replace(/[\p{M}'’]/gu, "");
+}
+
+function renderArchive(updateUrl = true) {
+    const query = searchText(search.value).trim();
+    // Keep the search field in place when only a few results remain.
+    document.body.style.minHeight = query ? `calc(100dvh + ${Math.max(0, scrollY)}px)` : "";
+    if (active && active.card !== feature) closePost(updateUrl);
+    const words = query.split(/\s+/);
+    results = query ? posts.filter(post => {
+        const text = searchText(post.name + " " + (post.artist || post.author || ""));
+        return words.every(word => text.includes(word));
+    }) : posts;
+
+    const count = results.length;
+    searchStatus.classList.toggle("sr-only", count > 0);
+    if (!query) searchStatus.textContent = "";
+    else if (!count) searchStatus.textContent = "No matches. Try another album or artist.";
+    else searchStatus.textContent = count + (count === 1 ? " result" : " results");
+    archive.replaceChildren();
+    shown = 0;
+    appendPosts(query ? count : archiveLimit);
 }
 
 function sortArchive() {
@@ -254,11 +284,7 @@ function changeSort(event) {
     } catch {
         // Sorting still works for the current visit.
     }
-    if (active && active.card !== feature) closePost();
-    archive.replaceChildren();
-    const count = shown;
-    shown = 0;
-    appendPosts(count);
+    renderArchive();
 }
 
 function positionSort() {
@@ -299,6 +325,7 @@ for (const type of ["pointerdown", "focusin"]) {
     });
 }
 
+search.addEventListener("input", () => renderArchive());
 more.addEventListener("click", () => {
     const start = shown;
     appendPosts(pageSize);
@@ -308,12 +335,17 @@ new ResizeObserver(placeReader).observe(archive);
 
 function followLink() {
     const slug = location.hash.slice(1);
-    const index = posts.findIndex(post => post.slug === slug);
-    const post = slug === latest.slug ? latest : posts[index];
+    const post = slug === latest.slug ? latest : posts.find(entry => entry.slug === slug);
     if (!post) {
         if (active) closePost(false);
         return;
     }
+    // Back or Forward can reopen a post outside the current search.
+    if (post !== latest && !results.includes(post)) {
+        search.value = "";
+        renderArchive(false);
+    }
+    const index = results.indexOf(post);
     if (index >= shown) appendPosts(index + 1 - shown);
     const card = document.getElementById(slug);
     if (active?.card !== card && !card.querySelector(".read").hidden) openPost(card, post, true);
@@ -335,7 +367,7 @@ async function loadPosts() {
     status.textContent = "";
     document.querySelector("#posts").hidden = false;
     document.querySelector(".archive-heading").hidden = posts.length === 0;
-    appendPosts(3);
+    renderArchive();
     followLink();
     window.addEventListener("hashchange", followLink);
 }
