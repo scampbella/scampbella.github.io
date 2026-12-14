@@ -84,17 +84,31 @@ function fillCard(card, post, field) {
         card.querySelector(".by span").textContent = credit;
     }
 
-    const button = card.querySelector(".read");
-    button.setAttribute("aria-label", "Read post about " + post.name);
     if (card === feature && !latestBody.textContent.trim()) {
+        const button = card.querySelector(".read");
+        card.querySelector(".cover").disabled = true;
         button.hidden = true;
         if (post.spotify) button.after(spotifyLink(post));
         return;
     }
-    button.addEventListener("click", () => {
+    function togglePost() {
         if (active?.card === card) closePost();
         else openPost(card, post);
-    });
+    }
+    setExpanded(card, post, false);
+    card.querySelector(".cover").addEventListener("click", togglePost);
+    card.querySelector(".read").addEventListener("click", togglePost);
+}
+
+function setExpanded(card, post, expanded) {
+    const label = expanded ? "Show less" : "Read post";
+    card.querySelector(".read").textContent = label;
+    for (const button of card.querySelectorAll(".cover, .read")) {
+        button.setAttribute("aria-label", label + " about " + post.name);
+        button.setAttribute("aria-expanded", expanded);
+        if (expanded) button.setAttribute("aria-controls", "open-post");
+        else button.removeAttribute("aria-controls");
+    }
 }
 
 function spotifyLink(post) {
@@ -123,13 +137,10 @@ function placeReader() {
 }
 
 function closePost(updateUrl = true) {
-    const { panel, button, post } = active;
+    const { panel, card, post } = active;
     active = null;
     panel.remove();
-    button.textContent = "Read post";
-    button.setAttribute("aria-label", "Read post about " + post.name);
-    button.setAttribute("aria-expanded", "false");
-    button.removeAttribute("aria-controls");
+    setExpanded(card, post, false);
     if (updateUrl) history.pushState(null, "", location.pathname + location.search);
 }
 
@@ -155,11 +166,8 @@ function openPost(card, post, fromLink = false) {
         button.focus({ preventScroll: true });
         button.scrollIntoView({ block: "nearest" });
     });
-    button.textContent = "Show less";
-    button.setAttribute("aria-label", "Show less of " + post.name);
-    button.setAttribute("aria-expanded", "true");
-    button.setAttribute("aria-controls", panel.id);
-    active = { card, post, button, panel };
+    setExpanded(card, post, true);
+    active = { card, post, panel };
     placeReader();
     panel.focus({ preventScroll: true });
     if (fromLink) return;
@@ -269,7 +277,7 @@ for (const type of ["pointerdown", "focusin"]) {
 more.addEventListener("click", () => {
     const start = shown;
     appendPosts(pageSize);
-    archive.querySelectorAll(".entry")[start].querySelector("button").focus({ preventScroll: true });
+    archive.querySelectorAll(".entry")[start].querySelector(".read").focus({ preventScroll: true });
 });
 new ResizeObserver(placeReader).observe(archive);
 
