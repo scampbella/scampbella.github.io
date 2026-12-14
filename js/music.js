@@ -1,0 +1,270 @@
+const feature = document.querySelector(".feature");
+const archive = document.querySelector(".archive");
+const more = document.querySelector(".more");
+const sort = document.querySelector(".sort");
+const status = document.querySelector("#status");
+const pageSize = 6;
+
+let latest;
+let posts = [];
+let shown = 0;
+let active = null;
+
+function dateText(date) {
+    return new Date(date + "T12:00:00").toLocaleDateString("en-US", {
+        month: "short", day: "numeric", year: "numeric"
+    });
+}
+
+function duration(ms) {
+    return Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+}
+
+// The site-owned JSON contains both formatted essays and plain paragraphs with inline markup.
+function postBody(post) {
+    const body = document.createElement("div");
+    const text = post.blurb.trim();
+    body.innerHTML = text.startsWith("<p") ? text :
+        text.split(/\n{2,}/).map(paragraph => `<p>${paragraph}</p>`).join("");
+    return body;
+}
+
+// Split at a text offset so the first paragraph can contain italics or links.
+function splitOpening(post) {
+    const body = postBody(post);
+    const first = body.firstElementChild;
+    const opening = document.createElement("div");
+    opening.innerHTML = post.blurbPreview || "";
+    const prefix = opening.textContent.trim();
+    if (!prefix || !body.textContent.startsWith(prefix)) {
+        first.remove();
+        return { lead: first, rest: body };
+    }
+
+    const range = document.createRange();
+    range.setStart(body, 0);
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    let length = prefix.length;
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (length <= node.length) {
+            range.setEnd(node, length);
+            break;
+        }
+        length -= node.length;
+    }
+    const lead = range.extractContents();
+    if (!first.textContent.trim()) first.remove();
+    return { lead, rest: body };
+}
+
+function fillCard(card, post, field) {
+    card.id = post.slug;
+    const image = card.querySelector("img");
+    image.src = "/assets/images/albums/" + post.slug + "-md.avif";
+    image.alt = post.coverAlt || post.name + " cover";
+    card.querySelector("h2, h3").textContent = post.name;
+
+    const credit = post.artist || (post.author ? "By " + post.author : "");
+    const time = card.querySelector("time");
+    time.dateTime = field === "releaseDate" && post.releaseDate ? post.releaseDate : post.date;
+    time.textContent = dateText(time.dateTime);
+    if (field === "durationMs" && post.durationMs) {
+        time.dateTime = "PT" + Math.floor(post.durationMs / 1000) + "S";
+        time.textContent = duration(post.durationMs);
+    }
+
+    let body;
+    if (card === feature) {
+        const { lead, rest } = splitOpening(post);
+        feature.querySelector(".lead").append(lead);
+        feature.querySelector(".artist").textContent = post.artist || "";
+        body = rest;
+    } else {
+        card.querySelector(".by span").textContent = credit;
+    }
+
+    const button = card.querySelector(".read");
+    button.setAttribute("aria-label", "Read post about " + post.name);
+    if (body && !body.textContent.trim()) {
+        button.hidden = true;
+        if (post.spotify) button.after(spotifyLink(post));
+        return;
+    }
+    button.addEventListener("click", () => {
+        if (active?.card === card) closePost();
+        else openPost(card, post, body);
+    });
+}
+
+function spotifyLink(post) {
+    const link = document.createElement("a");
+    link.className = "link";
+    link.href = post.spotify;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Listen on Spotify";
+    return link;
+}
+
+// Keep the open post below its entire row, including when the grid changes width.
+function placeReader() {
+    if (!active) return;
+    const { card, panel } = active;
+    let after = card;
+    if (card !== feature) {
+        const columns = Number(getComputedStyle(archive).getPropertyValue("--columns"));
+        const cards = archive.querySelectorAll(".entry");
+        const index = Array.from(cards).indexOf(card);
+        const nextRow = (Math.floor(index / columns) + 1) * columns;
+        after = cards[Math.min(nextRow, cards.length) - 1];
+    }
+    if (after.nextElementSibling !== panel) after.after(panel);
+}
+
+function closePost() {
+    const { panel, button, post } = active;
+    active = null;
+    panel.remove();
+    button.textContent = "Read post";
+    button.setAttribute("aria-label", "Read post about " + post.name);
+    button.setAttribute("aria-expanded", "false");
+    button.removeAttribute("aria-controls");
+}
+
+function openPost(card, post, rest) {
+    if (active) closePost();
+    const button = card.querySelector(".read");
+    const panel = document.querySelector("#reader").content.firstElementChild.cloneNode(true);
+    panel.id = "open-post";
+    panel.querySelector("h3").textContent = post.name;
+    const release = panel.querySelector(".release");
+    if (post.artist && post.releaseDate) {
+        release.textContent = "Released " + dateText(post.releaseDate);
+        if (post.durationMs) release.append(" · " + duration(post.durationMs));
+    } else {
+        release.remove();
+    }
+    panel.querySelector(".copy").append(rest || postBody(post));
+    const close = panel.querySelector("button");
+    if (post.spotify) close.before(spotifyLink(post));
+    close.addEventListener("click", () => {
+        closePost();
+        button.focus();
+    });
+    button.textContent = "Show less";
+    button.setAttribute("aria-label", "Show less of " + post.name);
+    button.setAttribute("aria-expanded", "true");
+    button.setAttribute("aria-controls", panel.id);
+    active = { card, post, button, panel };
+    placeReader();
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+}
+
+const labels = {
+    date: ["Newest first", "Oldest first"],
+    name: ["Title A–Z", "Title Z–A"],
+    artist: ["Artist A–Z", "Artist Z–A"],
+    releaseDate: ["Newest release", "Oldest release"],
+    durationMs: ["Longest first", "Shortest first"]
+};
+
+function appendPosts(count) {
+    const field = sort.querySelector("[name=field]:checked").value;
+    const entries = posts.slice(shown, shown + count);
+    for (const post of entries) {
+        const card = document.querySelector("#entry").content.firstElementChild.cloneNode(true);
+        fillCard(card, post, field);
+        archive.append(card);
+    }
+    shown += entries.length;
+    more.hidden = shown === posts.length;
+    placeReader();
+}
+
+function sortArchive(event) {
+    const field = sort.querySelector("[name=field]:checked").value;
+    const choices = sort.querySelectorAll("[name=direction]");
+    if (event.target.name === "field") choices[0].checked = true;
+    choices.forEach((input, index) => {
+        input.nextElementSibling.textContent = labels[field][index];
+    });
+    const direction = choices[0].checked ? 1 : -1;
+    const label = labels[field][direction === 1 ? 0 : 1];
+    sort.querySelector("#sort-label").textContent = label;
+    sort.querySelector("summary").setAttribute("aria-label", "Sort archive, " + label);
+
+    const order = field === "name" || field === "artist" ? direction : -direction;
+    posts.sort((a, b) => {
+        const left = a[field], right = b[field];
+        if (left == null || right == null) return Number(left == null) - Number(right == null);
+        return order * (typeof left === "number" ? left - right : left.localeCompare(right));
+    });
+    if (active && active.card !== feature) closePost();
+    archive.replaceChildren();
+    const count = shown;
+    shown = 0;
+    appendPosts(count);
+}
+
+sort.addEventListener("change", sortArchive);
+sort.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        sort.open = false;
+        sort.querySelector("summary").focus();
+    }
+});
+sort.addEventListener("click", event => {
+    if (event.target.name === "direction" && event.detail) {
+        sort.open = false;
+        sort.querySelector("summary").focus();
+    }
+});
+for (const type of ["pointerdown", "focusin"]) {
+    document.addEventListener(type, event => {
+        if (!sort.contains(event.target)) sort.open = false;
+    });
+}
+
+more.addEventListener("click", () => {
+    const start = shown;
+    appendPosts(pageSize);
+    archive.querySelectorAll(".entry")[start].querySelector("button").focus();
+});
+new ResizeObserver(placeReader).observe(archive);
+
+function followLink() {
+    const slug = location.hash.slice(1);
+    if (!slug) return;
+    const index = posts.findIndex(post => post.slug === slug);
+    if (index >= shown) appendPosts(index + 1 - shown);
+    if (index < 0 && latest.slug !== slug) return;
+    const card = document.getElementById(slug);
+    const button = card.querySelector(".read");
+    if (active?.card !== card && !button.hidden) button.click();
+    card.scrollIntoView();
+}
+
+async function loadPosts() {
+    const response = await fetch("/assets/data/albums.json");
+    if (!response.ok) throw new Error("Music data returned " + response.status);
+    const data = await response.json();
+    if (!data.length) {
+        status.textContent = "No posts yet.";
+        return;
+    }
+    [latest, ...posts] = data.sort((a, b) => b.date.localeCompare(a.date));
+    fillCard(feature, latest);
+    status.textContent = "";
+    document.querySelector("#posts").hidden = false;
+    document.querySelector(".archive-heading").hidden = posts.length === 0;
+    appendPosts(3);
+    followLink();
+    window.addEventListener("hashchange", followLink);
+}
+
+loadPosts().catch(error => {
+    console.error(error);
+    status.textContent = "Couldn’t load the music archive. Please refresh to try again.";
+});

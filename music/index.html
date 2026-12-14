@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scott’s Music Corner | Scott Campbell</title>
+    <meta name="description" content="Albums, listening notes and year-end recaps from Scott Campbell.">
+    <meta property="og:title" content="Scott’s Music Corner | Scott Campbell">
+    <meta property="og:description" content="Albums, listening notes and year-end recaps from Scott Campbell.">
+    <meta property="og:image" content="https://scottcampbell.me/favicon.svg">
+    <link rel="canonical" href="https://scottcampbell.me/music/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/site.css">
+    <link rel="stylesheet" href="/css/music.css">
+    <script type="module" src="/js/music.js"></script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+        <nav aria-label="Main">
+            <a class="brand" href="/" aria-label="Scott Campbell home">SC</a>
+            <a href="/">Home</a>
+            <a href="/music/" aria-current="page">Music</a>
+            <a href="/games/">Games</a>
+            <button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"></button>
+        </nav>
+    </header>
+    <main id="main">
+        <h1><span>Scott’s</span> Music Corner</h1>
+        <p id="status" role="status">Loading posts…</p>
+        <section id="posts" hidden>
+            <article class="feature">
+                <img alt="" width="400" height="400">
+                <div>
+                    <div class="meta">Latest post <time></time></div>
+                    <h2></h2>
+                    <p class="artist"></p>
+                    <div class="lead"></div>
+                    <button class="link read" aria-expanded="false">Read post</button>
+                </div>
+            </article>
+            <div class="archive-heading">
+                <h2>Archive</h2>
+                <details class="sort">
+                    <summary aria-label="Sort archive">
+                        <span class="lines" aria-hidden="true"></span>
+                        <span id="sort-label">Newest first</span>
+                    </summary>
+                    <div class="options">
+                        <fieldset>
+                            <legend>Sort by</legend>
+                            <label><input type="radio" name="field" value="date" checked>Post date</label>
+                            <label><input type="radio" name="field" value="name">Title</label>
+                            <label><input type="radio" name="field" value="artist">Artist</label>
+                            <label><input type="radio" name="field" value="releaseDate">Release date</label>
+                            <label><input type="radio" name="field" value="durationMs">Album length</label>
+                        </fieldset>
+                        <fieldset>
+                            <legend>Order</legend>
+                            <label><input type="radio" name="direction" value="1" checked><span>Newest first</span></label>
+                            <label><input type="radio" name="direction" value="-1"><span>Oldest first</span></label>
+                        </fieldset>
+                    </div>
+                </details>
+            </div>
+            <div class="archive"></div>
+            <button class="link more">Show more</button>
+        </section>
+        <template id="entry">
+            <article class="entry">
+                <img alt="" width="320" height="320" loading="lazy">
+                <div>
+                    <h3></h3>
+                    <div class="by"><span></span><time></time></div>
+                </div>
+                <button class="link read" aria-expanded="false">Read post</button>
+            </article>
+        </template>
+        <template id="reader">
+            <section class="story" tabindex="-1">
+                <div>
+                    <h3></h3>
+                    <p class="release"></p>
+                    <div class="copy"></div>
+                    <button class="link">Show less</button>
+                </div>
+            </section>
+        </template>
+    </main>
+    <footer>
+        <small>© 2027 Scott Campbell</small>
+        <div>
+            <a href="https://www.linkedin.com/in/scott-campbell-891547381/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://github.com/scampbella" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="/assets/scottcampbell.pdf" download>Resume</a>
+            <a href="mailto:mail@scottcampbell.me">Email</a>
+        </div>
+    </footer>
+</body>
+</html>

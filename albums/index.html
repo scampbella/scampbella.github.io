@@ -1,103 +1,13 @@
-<!DOCTYPE html>
-<html class="scroll-smooth" lang="en">
-
+<!doctype html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>Albums of the Week | Scott Campbell</title>
-    <meta name="description" content="Previous albums of the week from Scott Campbell's rotation.">
-    <meta property="og:title" content="Albums of the Week | Scott Campbell">
-    <meta property="og:description" content="Previous albums of the week from Scott Campbell's rotation.">
-    <meta property="og:image" content="https://scampbella.github.io/favicon.svg">
-    <meta property="og:url" content="https://scampbella.github.io/albums/">
-    <meta name="twitter:card" content="summary">
-    <link rel="canonical" href="https://scampbella.github.io/albums/">
-    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&amp;family=Geist:wght@100..900&amp;family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style.css">
-    <link rel="stylesheet" href="../css/tailwind.css">
+    <title>Scott’s Music Corner</title>
+    <link rel="canonical" href="https://scottcampbell.me/music/">
+    <script>location.replace("/music/" + location.search + location.hash);</script>
+    <noscript><meta http-equiv="refresh" content="0; url=/music/"></noscript>
 </head>
-
-<body class="bg-background text-on-background font-body-md overflow-x-hidden">
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-primary focus:text-on-primary focus:rounded-full">Skip to content</a>
-    <header class="fixed top-0 w-full z-50 bg-background border-b border-outline-variant/30">
-        <nav class="items-center max-w-container-max mx-auto px-margin-desktop py-4 transition-all duration-300 flex">
-            <a href="../" class="font-headline-md text-headline-md font-bold tracking-tighter text-on-surface mr-auto uppercase hover:text-primary transition-colors">SC</a>
-            <div class="flex items-center gap-10">
-                <div class="hidden md:flex items-center gap-10">
-                    <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md" href="../">Home</a>
-                    <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md active-nav" href="./" aria-current="page">Music</a>
-                    <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md" href="../games/">Games</a>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <main id="main-content" class="pt-[160px] pb-section-gap max-w-container-max mx-auto px-margin-desktop min-h-screen">
-        <header class="mb-section-gap">
-            <h1 class="font-display-lg text-[80px] md:text-[120px] leading-[0.9] mb-6 tracking-[-0.05em] font-extrabold text-on-surface uppercase">Albums of the Week</h1>
-        </header>
-
-        <!-- Sort Controls -->
-        <div class="flex flex-wrap items-center gap-3 mb-10">
-            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest mr-1">Sort by</span>
-            <button data-field="date" class="sort-field-btn flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md active-sort-field">
-                <span class="material-symbols-outlined text-[18px]">today</span> Date Added
-            </button>
-            <button data-field="name" class="sort-field-btn flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md">
-                <span class="material-symbols-outlined text-[18px]">sort_by_alpha</span> Name
-            </button>
-            <button data-field="releaseDate" class="sort-field-btn flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md">
-                <span class="material-symbols-outlined text-[18px]">calendar_month</span> Release Date
-            </button>
-            <button data-field="durationMs" class="sort-field-btn flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md">
-                <span class="material-symbols-outlined text-[18px]">schedule</span> Length
-            </button>
-            <button data-field="artist" class="sort-field-btn flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md">
-                <span class="material-symbols-outlined text-[18px]">artist</span> Artist
-            </button>
-            <button id="sort-dir-toggle" class="flex items-center gap-1 px-3 py-2.5 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-all font-label-md text-label-md" aria-label="Toggle sort direction" title="Toggle ascending / descending">
-                <span class="material-symbols-outlined text-[20px] sort-dir-icon">arrow_downward</span>
-            </button>
-        </div>
-
-        <section id="album-list" class="flex flex-col gap-8">
-            <p class="text-on-surface-variant font-body-md py-8" id="album-list-loading">Loading albums…</p>
-        </section>
-
-        <div class="flex items-center justify-center gap-4 mt-12">
-            <button id="load-more-btn" class="hidden items-center gap-2 px-8 py-3 rounded-full border-2 border-outline-variant text-on-surface hover:bg-surface-container transition-all font-label-md text-label-md">
-                Load more
-                <span class="material-symbols-outlined text-[18px]">expand_more</span>
-            </button>
-            <span id="page-info" class="font-label-sm text-label-sm text-on-surface-variant/60" aria-live="polite"></span>
-        </div>
-
-        <div id="empty-state" class="hidden text-center py-20">
-            <span class="material-symbols-outlined text-[64px] text-outline-variant mb-4 block">album</span>
-            <p class="font-body-lg text-on-surface-variant">No albums match this filter.</p>
-        </div>
-    </main>
-
-    <footer class="w-full py-12 bg-surface-container-lowest border-t border-outline-variant/30">
-        <div class="max-w-container-max mx-auto px-margin-desktop flex flex-col items-center gap-8">
-            <div class="flex flex-wrap justify-center gap-8 text-on-surface-variant font-label-md">
-                <a class="hover:text-primary transition-colors duration-200" href="https://www.linkedin.com/in/scott-campbell-891547381/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                <a class="hover:text-primary transition-colors duration-200" href="https://github.com/scampbella" target="_blank" rel="noopener noreferrer">GitHub</a>
-                <a class="hover:text-primary transition-colors duration-200" href="../assets/scottcampbell.pdf" download>Resume</a>
-                <a class="hover:text-primary transition-colors duration-200" href="mailto:mail@scottcampbell.me">Email</a>
-            </div>
-            <div class="text-[11px] uppercase tracking-widest text-on-surface-variant/60 font-label-sm text-center">
-                © <span id="year">2026</span> SCOTT CAMPBELL
-                <span class="italic block mt-1 opacity-80" style="text-transform: none; color: var(--ct-on-surface-variant);">Optimized for <span style="letter-spacing: 0.25em; font-weight: bold; margin-right: -0.25em;">OLED</span></span>
-            </div>
-        </div>
-    </footer>
-
-    <script src="../js/main.js"></script>
-    <script src="../js/albums.js"></script>
+<body>
+    <a href="/music/">Scott’s Music Corner</a>
 </body>
-
 </html>
