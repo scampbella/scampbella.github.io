@@ -1,0 +1,22 @@
+.eyes {
+    display: flex;
+    gap: 4px;
+}
+
+.eyes span {
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 48px;
+    border: 2.5px solid;
+    border-radius: 50%;
+}
+
+.eyes span::after {
+    content: "";
+    width: 18px;
+    height: 24px;
+    border-radius: 50%;
+    background: currentColor;
+    transform: var(--gaze, translate(4px, 3px));
+}
