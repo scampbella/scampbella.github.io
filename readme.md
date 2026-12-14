@@ -1,29 +1,33 @@
 # scottcampbell.me
 
-Static personal site hosted on GitHub Pages. Plain HTML/CSS/JS with Tailwind for the main pages and vanilla TypeScript for games.
+Static personal site hosted on GitHub Pages. Home, Music, Games and 404 use plain HTML, CSS and JavaScript. The unlisted blog uses Tailwind. Individual games use vanilla TypeScript.
 
 ## Structure
 
 ```
-.                    — root pages (index.html, 404.html, albums, blogs)
-css/                 — Tailwind (style.css → tailwind.css) + game styles
-js/                  — site-wide JS
+.                    — Home, 404, music, games, blogs and a redirect from albums
+css/                 — site.css, page styles and the blog’s Tailwind build
+js/                  — theme switch, homepage eyes, Music archive and legacy blog script
 games/               — standalone games, each with its own assets/
   yahtzee/           —   Yahtzee with Keiri bot (TypeScript → concatenated game.js)
-  casino/            —   pixel-art casino hub + video poker (TypeScript → ES modules in js/)
+  casino/            —   Scott’s Casino, video poker and blackjack (TypeScript → ES modules in js/)
   _upcoming/         —   placeholder cover art for not-yet-built games
 scripts/             — build helpers (image conversion, casino sprite extraction)
 assets/              — images (medium AVIF only, see below), PDFs
-  data/              —   content data (albums.json — the album-of-the-week archive, fetched by js/albums.js)
+  data/              —   content data (albums.json — Scott’s Music Corner, fetched by js/music.js)
 ```
 
 Images are committed as a single `-md.avif` per source image (`scripts/convert-to-avif.mjs` / `npm run convert-images`) — no full-size originals or extra size tiers are checked into git. See `CLAUDE.md` for details.
+
+## Music posts
+
+Add an entry to `assets/data/albums.json` and its cover to `assets/images/albums/`. Keep the whole post in `blurb` and copy its opening sentences verbatim into `blurbPreview`. The latest dated post is featured automatically. Use `/music/#<slug>` for links. Old `/albums/` URLs keep their fragments.
 
 ## Build steps
 
 | Step | Command | When |
 |------|---------|------|
-| Tailwind CSS | `npm run build:css` | After changing `css/style.css` |
+| Tailwind CSS | `npm run build:css` | After changing the blog, `js/main.js` or `css/style.css` |
 | Yahtzee | `cd games/yahtzee && node build.mjs` | After changing `games/yahtzee/src/*.ts` |
 | Casino | `npm run build:casino` | After changing `games/casino/src/**/*.ts` |
 | Casino tests | `npm run test:casino` | After changing casino game logic |
