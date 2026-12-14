@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 -1038 1365 1365">
+    <title>SC</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@800&amp;display=swap');
-        .favicon-text {
-            font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            font-weight: 800;
-            letter-spacing: -0.05em;
-        }
+        path { fill: #000; }
+        @media (prefers-color-scheme: dark) { path { fill: #fff; } }
     </style>
-    <text x="50" y="54" class="favicon-text" font-size="62" fill="#000000" text-anchor="middle" dominant-baseline="middle">SC</text>
+    <!-- Geist ExtraBold, outlined to work without external fonts. -->
+    <path d="M361 16Q266 16 198.5 -15.0Q131 -46 93.5 -102.5Q56 -159 51 -236L225 -244Q230 -206 247.0 -179.0Q264 -152 292.5 -138.0Q321 -124 363 -124Q397 -124 420.5 -132.0Q444 -140 456.5 -156.0Q469 -172 469 -196Q469 -218 458.5 -234.5Q448 -251 417.5 -264.5Q387 -278 326 -291Q232 -311 174.5 -337.5Q117 -364 90.5 -404.5Q64 -445 64 -508Q64 -573 97.0 -622.0Q130 -671 192.0 -698.5Q254 -726 340 -726Q432 -726 494.5 -694.5Q557 -663 592.0 -608.0Q627 -553 634 -481L462 -473Q459 -508 443.5 -533.0Q428 -558 401.5 -572.0Q375 -586 338 -586Q292 -586 265.5 -566.0Q239 -546 239 -514Q239 -489 251.5 -473.0Q264 -457 293.0 -445.5Q322 -434 374 -424Q476 -405 535.0 -374.0Q594 -343 619.0 -301.0Q644 -259 644 -204Q644 -136 610.0 -86.5Q576 -37 512.5 -10.5Q449 16 361 16ZM1014 16Q916 16 839.5 -28.0Q763 -72 719.5 -154.5Q676 -237 676 -354Q676 -467 717.5 -550.5Q759 -634 836.0 -680.0Q913 -726 1017 -726Q1160 -726 1239.5 -656.0Q1319 -586 1342 -455L1161 -448Q1150 -512 1113.0 -548.0Q1076 -584 1017 -584Q965 -584 928.5 -555.0Q892 -526 873.5 -474.0Q855 -422 855 -354Q855 -284 874.5 -233.0Q894 -182 930.0 -154.0Q966 -126 1016 -126Q1081 -126 1116.5 -164.5Q1152 -203 1162 -271L1344 -264Q1329 -175 1287.0 -112.5Q1245 -50 1177.0 -17.0Q1109 16 1014 16Z"/>
 </svg>
