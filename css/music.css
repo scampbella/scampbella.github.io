@@ -171,7 +171,6 @@ legend { padding: 10px 12px 7px; }
     border-top: 3px solid var(--accent);
     border-bottom: 1px solid;
     padding: 28px 0 20px;
-    scroll-margin: 15px;
 }
 
 .feature + .story { margin-bottom: 40px; }

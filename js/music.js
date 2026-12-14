@@ -179,15 +179,13 @@ function openPost(card, post, fromLink = false) {
     const shift = button.getBoundingClientRect().top - buttonTop;
     if (shift) window.scrollBy(0, shift);
 
-    // Leave the card and excerpt in view. Reveal only the first few lines if needed.
-    const reveal = Math.min(180, window.innerHeight * 0.3);
-    const overflow = panel.getBoundingClientRect().top + reveal - window.innerHeight;
-    if (overflow > 0) {
-        window.scrollBy({
-            top: overflow,
-            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
-        });
-    }
+    // Trim the scroll margins when the review just fits in the viewport.
+    const space = window.innerHeight - panel.getBoundingClientRect().height;
+    panel.style.scrollMarginBlock = (space < 0 ? 15 : Math.min(15, space / 2)) + "px";
+    panel.scrollIntoView({
+        block: space < 0 ? "start" : "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    });
 }
 
 const labels = {
