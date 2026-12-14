@@ -82,10 +82,15 @@ body { --accent: var(--music-accent); }
     background: var(--paper);
     padding: 6px;
     width: min(235px, 89vw);
+    max-height: var(--menu-space, none);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: var(--rule);
     border-radius: 12px;
     box-shadow: 0 9px 26px #0002;
 }
+
+.sort.above .options { top: auto; bottom: calc(100% + 7px); }
 
 fieldset { border: 0; margin: 0; padding: 0; }
 fieldset + fieldset { margin-top: 6px; }

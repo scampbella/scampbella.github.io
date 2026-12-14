@@ -208,6 +208,25 @@ function sortArchive(event) {
     appendPosts(count);
 }
 
+function positionSort() {
+    const menu = sort.querySelector(".options");
+    const rect = sort.getBoundingClientRect();
+    const gap = 15; // 7px from the trigger plus 8px at the viewport edge.
+    const above = rect.top - gap;
+    const below = window.innerHeight - rect.bottom - gap;
+    const openAbove = below < menu.scrollHeight + 2 && above > below;
+    sort.classList.toggle("above", openAbove);
+    menu.style.setProperty("--menu-space", Math.max(0, openAbove ? above : below) + "px");
+}
+
+sort.addEventListener("toggle", () => {
+    if (sort.open) {
+        positionSort();
+        window.addEventListener("resize", positionSort);
+    } else {
+        window.removeEventListener("resize", positionSort);
+    }
+});
 sort.addEventListener("change", sortArchive);
 sort.addEventListener("keydown", event => {
     if (event.key === "Escape") {
