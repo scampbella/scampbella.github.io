@@ -6,6 +6,7 @@ const status = document.querySelector("#status");
 const pageSize = 6;
 
 let latest;
+let latestBody;
 let posts = [];
 let shown = 0;
 let active = null;
@@ -74,26 +75,25 @@ function fillCard(card, post, field) {
         time.textContent = duration(post.durationMs);
     }
 
-    let body;
     if (card === feature) {
         const { lead, rest } = splitOpening(post);
         feature.querySelector(".lead").append(lead);
         feature.querySelector(".artist").textContent = post.artist || "";
-        body = rest;
+        latestBody = rest;
     } else {
         card.querySelector(".by span").textContent = credit;
     }
 
     const button = card.querySelector(".read");
     button.setAttribute("aria-label", "Read post about " + post.name);
-    if (body && !body.textContent.trim()) {
+    if (card === feature && !latestBody.textContent.trim()) {
         button.hidden = true;
         if (post.spotify) button.after(spotifyLink(post));
         return;
     }
     button.addEventListener("click", () => {
         if (active?.card === card) closePost();
-        else openPost(card, post, body);
+        else openPost(card, post);
     });
 }
 
@@ -122,7 +122,7 @@ function placeReader() {
     if (after.nextElementSibling !== panel) after.after(panel);
 }
 
-function closePost() {
+function closePost(updateUrl = true) {
     const { panel, button, post } = active;
     active = null;
     panel.remove();
@@ -130,12 +130,13 @@ function closePost() {
     button.setAttribute("aria-label", "Read post about " + post.name);
     button.setAttribute("aria-expanded", "false");
     button.removeAttribute("aria-controls");
+    if (updateUrl) history.pushState(null, "", location.pathname + location.search);
 }
 
-function openPost(card, post, rest) {
+function openPost(card, post, fromLink = false) {
     const button = card.querySelector(".read");
     const buttonTop = button.getBoundingClientRect().top;
-    if (active) closePost();
+    if (active) closePost(false);
     const panel = document.querySelector("#reader").content.firstElementChild.cloneNode(true);
     panel.id = "open-post";
     panel.querySelector("h3").textContent = post.name;
@@ -146,7 +147,7 @@ function openPost(card, post, rest) {
     } else {
         release.remove();
     }
-    panel.querySelector(".copy").append(rest || postBody(post));
+    panel.querySelector(".copy").append(card === feature ? latestBody : postBody(post));
     const close = panel.querySelector("button");
     if (post.spotify) close.before(spotifyLink(post));
     close.addEventListener("click", () => {
@@ -161,6 +162,10 @@ function openPost(card, post, rest) {
     active = { card, post, button, panel };
     placeReader();
     panel.focus({ preventScroll: true });
+    if (fromLink) return;
+
+    // A plain hash assignment would scroll the card to the top of the page.
+    history.pushState(null, "", "#" + post.slug);
 
     // Removing a previous story above this row can move the clicked button.
     const shift = button.getBoundingClientRect().top - buttonTop;
@@ -270,13 +275,15 @@ new ResizeObserver(placeReader).observe(archive);
 
 function followLink() {
     const slug = location.hash.slice(1);
-    if (!slug) return;
     const index = posts.findIndex(post => post.slug === slug);
+    const post = slug === latest.slug ? latest : posts[index];
+    if (!post) {
+        if (active) closePost(false);
+        return;
+    }
     if (index >= shown) appendPosts(index + 1 - shown);
-    if (index < 0 && latest.slug !== slug) return;
     const card = document.getElementById(slug);
-    const button = card.querySelector(".read");
-    if (active?.card !== card && !button.hidden) button.click();
+    if (active?.card !== card && !card.querySelector(".read").hidden) openPost(card, post, true);
     card.scrollIntoView();
 }
 
