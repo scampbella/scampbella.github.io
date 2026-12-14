@@ -153,6 +153,7 @@ legend { padding: 10px 12px 7px; }
     height: 44px;
     vertical-align: middle;
 }
+.spotify:hover { color: var(--accent); }
 .story .link { vertical-align: middle; }
 .copy, .lead { overflow-wrap: anywhere; }
 .copy a, .lead a { text-decoration: underline; }
