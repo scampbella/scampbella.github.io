@@ -1,4 +1,4 @@
-body { --accent: #86efac; }
+body { --accent: var(--games-accent); }
 
 .games {
     display: grid;

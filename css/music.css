@@ -1,4 +1,4 @@
-body { --accent: #c4b5fd; }
+body { --accent: var(--music-accent); }
 #status:not(:empty) { padding-top: 2rem; }
 .feature {
     display: grid;

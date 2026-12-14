@@ -23,6 +23,8 @@
     --paper: white;
     --ink: black;
     --accent: var(--ink);
+    --music-accent: #c4b5fd;
+    --games-accent: #86efac;
     --sans: Geist, Arial, sans-serif;
     --mono: "IBM Plex Mono", monospace;
     --heading: "Space Grotesk", var(--sans);
@@ -94,7 +96,11 @@ nav a, footer a, .link {
     font-weight: 800;
 }
 
-nav [aria-current], nav a:not(.brand):hover, .link {
+nav a[href="/"] { --accent: var(--ink); }
+nav a[href="/music/"] { --accent: var(--music-accent); }
+nav a[href="/games/"] { --accent: var(--games-accent); }
+
+nav [aria-current], nav a:not(.brand):is(:hover, :focus-visible), .link {
     text-decoration: underline 3px var(--accent);
     text-underline-offset: 6px;
 }
