@@ -112,12 +112,8 @@ function setExpanded(card, post, expanded) {
 }
 
 function spotifyLink(post) {
-    const link = document.createElement("a");
-    link.className = "link";
+    const link = document.querySelector("#spotify-link").content.firstElementChild.cloneNode(true);
     link.href = post.spotify;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Listen on Spotify";
     return link;
 }
 
