@@ -1,0 +1,1 @@
+Ctrl is without a doubt one of the best R&B albums of the last decade. SZA's vocals are angelic and a force to be reckoned with. This is genuinely a no-skip album in my opinion. My personal favorite songs are Prom and 20 Something.

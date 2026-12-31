@@ -1,0 +1,1 @@
+Lost Weekend released this past Friday and after giving it a listen a couple times, I feel confident that we got another banger from Phoebe Bridgers. It kinda feels to me like Punisher with a new coat of paint. I really like the vibe, I don't have any definite favorites yet I don't think, but the songs I've been enjoying the most recently are Lost Boys and Kill Me.

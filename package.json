@@ -15,6 +15,7 @@
   "scripts": {
     "start": "node --watch --watch-path=server.js --watch-path=index.html --watch-path=js/ --watch-path=css/style.css --watch-path=blogs/ --watch-path=games/ server.js",
     "convert-images": "node scripts/convert-to-avif.mjs",
+    "check:music": "node scripts/check-music.mjs",
     "build:css": "npx tailwindcss -i ./css/style.css -o ./css/tailwind.css",
     "dev:css": "npx tailwindcss -i ./css/style.css -o ./css/tailwind.css --watch",
     "build:yahtzee": "node games/yahtzee/build.mjs",

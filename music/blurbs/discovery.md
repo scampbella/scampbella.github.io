@@ -1,0 +1,1 @@
+I only recently discovered this album but every single song is masterfully produced. I am not really one for electro-pop or anything like that, but these songs are genre defining and simply interesting to listen to. My personal favorites are Veridis Quo and Face to Face.

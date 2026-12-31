@@ -1,3 +1,5 @@
+import { marked } from "./vendor/marked.esm.js";
+
 const feature = document.querySelector(".feature");
 const archive = document.querySelector(".archive");
 const more = document.querySelector(".more");
@@ -25,42 +27,49 @@ function duration(ms) {
     return Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
 }
 
-// The site-owned JSON contains both formatted essays and plain paragraphs with inline markup.
-function postBody(post) {
+const reviews = new Map();
+// One line break on each side belongs to the marker. Blank lines still separate paragraphs.
+const excerptMarker = /(?:\r?\n)?<!-- more -->(?:\r?\n)?/;
+
+async function reviewText(post) {
+    if (!reviews.has(post.slug)) {
+        const response = await fetch(`/music/blurbs/${post.slug}.md`);
+        if (!response.ok) throw new Error(`Could not load ${post.slug} (${response.status})`);
+        const text = (await response.text()).trim();
+        if (!text) throw new Error(`Empty review: ${post.slug}`);
+        reviews.set(post.slug, text);
+    }
+    return reviews.get(post.slug);
+}
+
+// Only render Markdown from the site's own posts.
+function postBody(text) {
     const body = document.createElement("div");
-    const text = post.blurb.trim();
-    body.innerHTML = text.startsWith("<p") ? text :
-        text.split(/\n{2,}/).map(paragraph => `<p>${paragraph}</p>`).join("");
+    body.innerHTML = marked.parse(text, { gfm: false });
+    for (const link of body.querySelectorAll("a")) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+    }
     return body;
 }
 
-// Split at a text offset so the first paragraph can contain italics or links.
-function splitOpening(post) {
-    const body = postBody(post);
-    const first = body.firstElementChild;
-    const opening = document.createElement("div");
-    opening.innerHTML = post.blurbPreview || "";
-    const prefix = opening.textContent.trim();
-    if (!prefix || !body.textContent.startsWith(prefix)) {
-        first.remove();
-        return { lead: first, rest: body };
-    }
-
-    const range = document.createRange();
-    range.setStart(body, 0);
-    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    let length = prefix.length;
-    while (walker.nextNode()) {
-        const node = walker.currentNode;
-        if (length <= node.length) {
-            range.setEnd(node, length);
-            break;
+async function loadFeature(post) {
+    const lead = feature.querySelector(".lead");
+    try {
+        const [opening, rest] = (await reviewText(post)).split(excerptMarker);
+        if (rest === undefined) {
+            // Older reviews have no explicit break. Use their first paragraph.
+            latestBody = postBody(opening);
+            lead.append(latestBody.firstElementChild);
+        } else {
+            lead.append(...postBody(opening.trim()).children);
+            latestBody = postBody(rest.trim());
         }
-        length -= node.length;
+    } catch (error) {
+        console.error(error);
+        lead.textContent = "Couldn’t load the latest post. Please refresh to try again.";
+        latestBody = null;
     }
-    const lead = range.extractContents();
-    if (!first.textContent.trim()) first.remove();
-    return { lead, rest: body };
 }
 
 function fillCard(card, post, field) {
@@ -80,15 +89,12 @@ function fillCard(card, post, field) {
     }
 
     if (card === feature) {
-        const { lead, rest } = splitOpening(post);
-        feature.querySelector(".lead").append(lead);
         feature.querySelector(".artist").textContent = post.artist || "";
-        latestBody = rest;
     } else {
         card.querySelector(".by span").textContent = credit;
     }
 
-    if (card === feature && !latestBody.textContent.trim()) {
+    if (card === feature && !latestBody?.textContent.trim()) {
         const button = card.querySelector(".read");
         card.querySelector(".cover").disabled = true;
         button.hidden = true;
@@ -144,7 +150,7 @@ function closePost(updateUrl = true) {
     if (updateUrl) history.pushState(null, "", location.pathname + location.search);
 }
 
-function openPost(card, post, fromLink = false) {
+async function openPost(card, post, fromLink = false) {
     const button = card.querySelector(".read");
     const buttonTop = button.getBoundingClientRect().top;
     if (active) closePost(false);
@@ -158,7 +164,9 @@ function openPost(card, post, fromLink = false) {
     } else {
         release.remove();
     }
-    panel.querySelector(".copy").append(card === feature ? latestBody : postBody(post));
+    const copy = panel.querySelector(".copy");
+    if (card === feature) copy.append(latestBody);
+    else copy.textContent = "Loading review…";
     const close = panel.querySelector("button");
     if (post.spotify) close.before(spotifyLink(post));
     close.addEventListener("click", () => {
@@ -170,14 +178,27 @@ function openPost(card, post, fromLink = false) {
     active = { card, post, panel };
     placeReader();
     panel.focus({ preventScroll: true });
-    if (fromLink) return;
-
-    // A plain hash assignment would scroll the card to the top of the page.
-    history.pushState(null, "", "#" + post.slug);
+    if (!fromLink) history.pushState(null, "", "#" + post.slug);
 
     // Removing a previous story above this row can move the clicked button.
     const shift = button.getBoundingClientRect().top - buttonTop;
     if (shift) window.scrollBy(0, shift);
+
+    if (card !== feature) {
+        copy.setAttribute("aria-busy", "true");
+        try {
+            const text = await reviewText(post);
+            if (active?.panel !== panel) return;
+            // Keep a mid-paragraph excerpt break inline once the post is archived.
+            copy.replaceChildren(postBody(text.replace(excerptMarker, " ")));
+        } catch (error) {
+            if (active?.panel !== panel) return;
+            console.error(error);
+            copy.textContent = "Couldn’t load this review. Close and reopen it to try again.";
+        }
+        copy.removeAttribute("aria-busy");
+    }
+    if (fromLink) return;
 
     // Trim the scroll margins when the review just fits in the viewport.
     const space = window.innerHeight - panel.getBoundingClientRect().height;
@@ -361,6 +382,7 @@ async function loadPosts() {
     [latest, ...posts] = data.sort((a, b) => b.date.localeCompare(a.date));
     restoreSort();
     sortArchive();
+    await loadFeature(latest);
     fillCard(feature, latest);
     status.textContent = "";
     document.querySelector("#posts").hidden = false;

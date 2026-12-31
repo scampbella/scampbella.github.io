@@ -177,6 +177,7 @@ legend { padding: 10px 12px 7px; }
 .story > div { max-width: 64ch; margin: auto; font-size: clamp(16px, 1.8vw, 18px); line-height: 1.67; }
 .story h3 { font-size: 28px; margin-bottom: 16px; }
 .story p, .story ol { margin: 0 0 1em; }
+.story ol { padding-inline-start: 1.5em; line-height: 1.4; }
 .story .release { font-size: 14px; }
 .spotify {
     display: inline-flex;

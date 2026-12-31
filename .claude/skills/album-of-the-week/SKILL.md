@@ -1,11 +1,11 @@
 ---
 name: album-of-the-week
-description: "Add an album post to Scott’s Music Corner using a Spotify album URL and Scott’s blurb. Fetch metadata, convert the cover, proofread spelling and update assets/data/albums.json."
+description: "Add an album post to Scott’s Music Corner using a Spotify album URL and Scott’s blurb. Fetch metadata, convert the cover, proofread spelling, write music/blurbs/<slug>.md and add metadata to assets/data/albums.json."
 ---
 
 # Scott’s Music Corner
 
-Use the existing `/album-of-the-week` command whenever Scott has a post to share. There is no weekly schedule. The Music page reads the data file directly. Leave the homepage and page templates alone.
+Use the existing `/album-of-the-week` command whenever Scott has a post to share. There is no weekly schedule. The Music page reads a metadata index and individual Markdown files directly. There is no build step. Leave the homepage and page templates alone.
 
 ## Usage
 
@@ -25,8 +25,8 @@ Or provide everything inline:
 3. Downloads the full-size cover art (kept locally, not committed)
 4. Converts it to a single AVIF (`-md.avif` at 1280w) — the only file committed to git
 5. Proofs the blurb: fixes spelling mistakes, leaves grammar alone but flags major errors
-6. Copies the opening sentences to `blurbPreview` and saves the complete post in `blurb`
-7. Adds the entry to `assets/data/albums.json`
+6. Writes the complete post to `music/blurbs/<slug>.md` with a featured excerpt break
+7. Adds the metadata to `assets/data/albums.json`
 
 ## Step-by-Step
 
@@ -75,6 +75,8 @@ slug = re.sub(r'[^a-z0-9]+', '-', slug)
 slug = slug.strip('-')
 ```
 
+Check the slug against the existing index and posts before downloading. If it is already in use for a different album, include the artist or year to keep filenames unique.
+
 Download the cover image:
 
 ```bash
@@ -122,11 +124,15 @@ Scan the blurb for **spelling mistakes** and correct them before selecting the e
 - After fixing, **report the changes** to the user (list each fix) in the final reply.
 - **Warn about major grammar errors** without fixing them: a genuinely broken or ambiguous sentence, wrong word usage that changes meaning (e.g. "their" for "there"), or a subject-verb error that would read as a mistake to a visitor. Minor stylistic awkwardness is not a warning. Phrase it as a heads-up the user may choose to act on.
 
-### Step 5 — Update `assets/data/albums.json`
+### Step 5 — Write the post and add its metadata
 
-Insert the new entry at the beginning of `assets/data/albums.json`. The Music page at `/music/` uses `js/music.js` to feature the newest post by date and put the others in the archive. Use a unique slug so old links and covers keep working.
+Save the complete proofread review once in `music/blurbs/<slug>.md`. Start with the opening paragraph. The page supplies the heading, dates, cover and Spotify button from the index. Use blank lines between paragraphs, `*italics*`, `**bold**`, numbered lists and `[text](url)`. Preserve Scott’s wording, links and emphasis.
 
-The album object structure:
+**Featured excerpt.** Place `<!-- more -->` on a line of its own after the first few complete sentences, usually two or three. Choose a natural stopping point. Use single line breaks around the marker to continue the same paragraph in the archive. Keep blank lines around it when splitting between paragraphs. For a short post that fits entirely in the opening, omit the marker.
+
+Only the latest dated post shows this excerpt. **Read post** reveals the rest without repeating the opening. Without a marker the first paragraph is the excerpt. Archive cards show no excerpt and open the full review. See `music/blurbs/spotify-wrapped-2026.md` for an example.
+
+Add the metadata at the beginning of `assets/data/albums.json`. Use the same unique slug as the review and cover. Keep existing slugs stable for shared links.
 
 ```json
 {
@@ -136,30 +142,19 @@ The album object structure:
     "date": "<YYYY-MM-DD>",
     "releaseDate": "<YYYY-MM-DD>",
     "durationMs": 0,
-    "spotify": "<original spotify URL>",
-    "blurbPreview": "<opening sentences copied from the blurb>",
-    "blurb": "<blurb text>"
+    "spotify": "<original Spotify URL>"
 }
 ```
-
-`<slug>` is the filename slug from Step 2 (the cover image is derived from it — there is no `coverAvif` field anymore). Follow the existing formatting (4-space indent).
-
-For the **blurb**: plain JSON string escaping (`"` → `\"`, no backslash-escaping of `&`). Any `<i>` or `</i>` HTML tags must be left as-is (the blurb renders as innerHTML). Unicode characters (em dashes, smart quotes) are kept as literal Unicode.
-
-**Scott's Music Corner — featured post excerpt.** After proofreading, copy the first few complete sentences (usually two or three) verbatim into `blurbPreview`. Choose a natural stopping point and preserve Scott's punctuation and formatting. Keep the entire post, including those sentences, in `blurb`. Never write a separate summary.
-
-Only the latest post shows this excerpt. **Read post** reveals the remaining text without repeating the opening. Archive entries show no excerpt and open the full post from the beginning. Apply this split on both desktop and mobile. If the excerpt covers the whole post, there is nothing to expand.
 
 For **durationMs**: convert the `H:MM:SS` or `MM:SS` string to total milliseconds:
 - `MM:SS` → `(M * 60 + S) * 1000`
 - `H:MM:SS` → `(H * 3600 + M * 60 + S) * 1000`
 
-Check syntax with `node -e "JSON.parse(require('fs').readFileSync('assets/data/albums.json','utf8'))"`.
-
 ### Step 6 — Verify
 
+- Run `npm run check:music` from the project root.
 - Check the cover exists at `assets/images/albums/<slug>-md.avif`.
 - Open `/music/#<slug>` and verify the artwork, date, artist, Spotify link and complete text.
 - Check the featured post on desktop and mobile. The opening should appear exactly once across the excerpt and the expanded text.
 - Check that the preceding post opens from the beginning in the archive.
-- Check `git status` for the data file and the converted cover. Keep the downloaded original out of git.
+- Check `git status` for the Markdown post, metadata index and converted cover. Keep the downloaded original out of git.

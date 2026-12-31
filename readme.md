@@ -8,20 +8,27 @@ Static personal site hosted on GitHub Pages. Home, Music, Games and 404 use plai
 .                    — Home, 404, music, games, blogs and a redirect from albums
 css/                 — site.css, page styles and the blog’s Tailwind build
 js/                  — theme switch, homepage eyes, Music archive and legacy blog script
+music/blurbs/        — one Markdown file per Music Corner post
 games/               — standalone games, each with its own assets/
   yahtzee/           —   Yahtzee with Keiri bot (TypeScript → concatenated game.js)
   casino/            —   Scott’s Casino, video poker and blackjack (TypeScript → ES modules in js/)
   _upcoming/         —   placeholder cover art for not-yet-built games
 scripts/             — build helpers (image conversion, casino sprite extraction)
 assets/              — images (medium AVIF only, see below), PDFs
-  data/              —   content data (albums.json — Scott’s Music Corner, fetched by js/music.js)
+  data/              —   albums.json — metadata for Music Corner cards, search and sorting
 ```
 
 Images are committed as a single `-md.avif` per source image (`scripts/convert-to-avif.mjs` / `npm run convert-images`) — no full-size originals or extra size tiers are checked into git. See `CLAUDE.md` for details.
 
 ## Music posts
 
-Add an entry to `assets/data/albums.json` and its cover to `assets/images/albums/`. Keep the whole post in `blurb` and copy its opening sentences verbatim into `blurbPreview`. The latest dated post is featured automatically. Use `/music/#<slug>` for links. Old `/albums/` URLs keep their fragments.
+To edit a review, change only `music/blurbs/<slug>.md`. The browser reads Markdown directly. GitHub Pages publishes the files as committed, with no music build step.
+
+To publish a new post, use the same slug for the Markdown filename, the `slug` in `assets/data/albums.json` and the cover at `assets/images/albums/<slug>-md.avif`. Keep the slug stable for shared links like `/music/#channel-orange`. Old `/albums/` links keep their fragments.
+
+Write the opening sentences once. Put `<!-- more -->` on its own line where the featured excerpt should end. Leave a blank line on each side of the marker for a paragraph break, or use single line breaks to continue the same paragraph. See [Spotify Wrapped 2026](music/blurbs/spotify-wrapped-2026.md). Without a marker, the newest post uses its first paragraph as the excerpt.
+
+The page loads the newest post with the index and fetches older posts when opened. It uses a local copy of [Marked 18.0.4](https://github.com/markedjs/marked/tree/v18.0.4) in `js/vendor/`. Run `npm run check:music` to check the index, Markdown files and cover filenames. This check writes no files.
 
 ## Build steps
 

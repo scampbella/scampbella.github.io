@@ -1,0 +1,1 @@
+This is one of those albums where I didn't realize I loved it until I noticed I had every single song liked and in one of my playlists. I never would've considered myself a fan of The Neighbourhood until listening to this album in full. Genuinely some great stuff. My personal favorites on this album are Devil's Advocate and Tobacco Sunburst.
