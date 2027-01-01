@@ -1,7 +1,30 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, buy, offer, production, quote, start } from './economy.ts'
+import { advance, buy, maxCount, migrateUncappedSave, milestones, offer, production, quote, start } from './economy.ts'
 import { clusterGeometry, corner, motion, positions } from './geometry.ts'
+import { finishes, shopFinish } from './finishes.ts'
+
+test('each shape changes color on its own milestones, including bulk purchases',()=>{
+    assert.deepEqual(finishes.map(f=>f.name),[
+        'Black','Grey','Brown','Maroon','Bright red','Light blue','Light green','Bronze','Silver','Gold'
+    ])
+    assert.equal(finishes.length,milestones.length+1)
+    for(const [step,target] of milestones.entries()){
+        for(const i of [0,1,2]){
+            assert.equal(production(i,target-1).tier,step+1)
+            assert.equal(production(i,target).tier,step+2)
+        }
+    }
+    const game=start()
+    assert.ok(buy(game,0,'max',true))
+    assert.ok(buy(game,1,784,true))
+    assert.ok(buy(game,2,576,true))
+    assert.deepEqual(game.counts.map((n,i)=>production(i,n).tier),[10,9,8])
+    for(const [index,finish] of finishes.entries()){
+        assert.equal(!!finish.metal,index>=7)
+        assert.equal(shopFinish(index+1).startsWith('linear-gradient'),index>=7)
+    }
+})
 
 test('a new game starts with one circle and no money',()=>{
     const game=start()
@@ -53,19 +76,52 @@ test('Next waits for the whole milestone and skips completed ones',()=>{
     assert.ok(buy(game,0,'next'))
     assert.equal(game.money,0)
     assert.equal(game.counts[0],25)
-    assert.equal(offer(game,0,'next').quantity,25)
-    game.counts[0]=1000
+    assert.equal(offer(game,0,'next').quantity,24)
+    game.counts[0]=maxCount
     assert.equal(buy(game,0,'next',true),false)
 })
-test('dynamic quantities respect locks and free upgrades have no finite Max',()=>{
+test('dynamic quantities respect locks and free Max can complete a shape',()=>{
     const game=start()
     game.money=1e6
     assert.equal(buy(game,2,'max'),false)
     assert.equal(buy(game,2,'next'),false)
-    assert.equal(buy(game,0,'max',true),false)
+    assert.equal(buy(game,2,'max',true),false)
+    assert.ok(buy(game,0,'max',true))
+    assert.equal(game.counts[0],maxCount)
     assert.ok(buy(game,1,'next',true))
-    assert.equal(game.counts[1],10)
+    assert.equal(game.counts[1],9)
     assert.equal(game.money,1e6)
+})
+test('every mode stops at the cap and only charges for the remaining units',()=>{
+    for (const i of [0,1,2]) {
+        for (const mode of [1,10,100,'max','next'] as const) {
+            const game=start()
+            const remaining=mode===1 ? 1 : 7
+            game.counts=[1,1,1]
+            game.counts[i]=maxCount-remaining
+            const price=quote(i,game.counts[i],remaining)
+            game.money=price+1e12
+            assert.equal(offer(game,i,mode).quantity,remaining)
+            assert.ok(buy(game,i,mode))
+            assert.equal(game.counts[i],maxCount)
+            assert.equal(game.money,1e12)
+            assert.equal(production(i,maxCount).next,undefined)
+            assert.equal(buy(game,i,mode),false)
+            assert.equal(buy(game,i,mode,true),false)
+        }
+    }
+})
+test('old saves keep the final bonus, get excess purchases back, and keep cycle progress',()=>{
+    const game=start()
+    game.counts=[1000,1027,790]
+    game.money=50
+    game.elapsed[2]=3/1.4**3
+    game.unearned[2]=100
+    migrateUncappedSave(game)
+    assert.deepEqual(game.counts,[1024,1024,790])
+    assert.equal(game.money,50+quote(1,1024,3))
+    assert.ok(Math.abs(game.elapsed[2]/production(2,790).period-.5)<1e-10)
+    assert.equal(game.unearned[2],200)
 })
 test('a milestone only affects remaining production time',()=>{
     const game=start()
@@ -110,14 +166,14 @@ test('adjustable exponent controls the response to a doubled rate',()=>{
 test('buying a shape leaves its size unchanged until its own income changes',()=>{
     for(const i of [0,1,2]){
         const first=group(i,1)
-        for(let n=2;n<10;n++) assert.deepEqual(group(i,n).half,first.half)
-        const upgraded=group(i,10)
+        for(let n=2;n<9;n++) assert.deepEqual(group(i,n).half,first.half)
+        const upgraded=group(i,9)
         assert.ok(Math.abs(upgraded.half.x/first.half.x-Math.SQRT2)<1e-10)
         assert.deepEqual(group(i,11).half,upgraded.half)
         assert.ok(Math.abs(group(i,25).half.x/upgraded.half.x-Math.sqrt(2*1.4))<1e-10)
     }
-    assert.equal(production(1,9).perShape,4)
-    assert.equal(production(1,10).perShape,8)
+    assert.equal(production(1,8).perShape,4)
+    assert.equal(production(1,9).perShape,8)
 })
 
 test('the cluster bounds follow the icons, including new rows',()=>{
@@ -166,4 +222,56 @@ test('each purchase has a distinct position and each cluster has its own outline
     const levels=[...new Set(triangles.map(p=>p.y))]
     assert.deepEqual(levels.map(y=>triangles.filter(p=>p.y===y).length),[1,3,5])
     assert.equal(triangles.filter(p=>p.inverted).length,3)
+})
+
+test('Next finishes a symmetric disk, equilateral triangle and square at every bonus',()=>{
+    const game=start()
+    assert.deepEqual(milestones,[9,25,49,100,196,400,576,784,1024])
+    for(const n of milestones){
+        const side=Math.sqrt(n)
+        for(const i of [0,1,2]){
+            assert.ok(buy(game,i,'next',true))
+            assert.equal(game.counts[i],n)
+            assert.equal(production(i,n).each,2*production(i,n-1).each)
+        }
+        const disk=group(0,n)
+        assert.ok(Math.abs(disk.w-disk.h)<1e-8)
+        const key=(x:number,y:number)=>Math.round(x*1e6)+','+Math.round(y*1e6)
+        const centers=new Set(disk.points.map(p=>key(p.x,p.y)))
+        assert.equal(centers.size,n)
+        for(const {x,y} of disk.points) assert.ok(centers.has(key(-y,x)))
+
+        const triangle=group(1,n)
+        assert.ok(Math.abs(triangle.h-triangle.w*Math.sqrt(3)/2)<1e-8)
+        const levels=[...new Set(triangle.points.map(p=>p.y))]
+        assert.equal(levels.length,side)
+        levels.forEach((y,row)=>{
+            const tiles=triangle.points.filter(p=>p.y===y)
+            assert.equal(tiles.length,2*row+1)
+            assert.equal(tiles.filter(p=>p.inverted).length,row)
+        })
+        const square=group(2,n)
+        assert.equal(square.w,square.h)
+        assert.equal(new Set(square.points.map(p=>p.x)).size,side)
+        assert.equal(new Set(square.points.map(p=>p.y)).size,side)
+        assert.equal(new Set(square.points.map(p=>key(p.x,p.y))).size,n)
+    }
+})
+
+test('even partly filled rings leave space between neighboring circles',()=>{
+    for(let n=1;n<=maxCount;n++){
+        const points=positions(0,n)
+        assert.equal(points.length,n)
+        let radius=-Infinity
+        for(const [index,p] of points.entries()){
+            const r=Math.hypot(p.x,p.y)
+            if(Math.abs(r-radius)<1e-8){
+                const prev=points[index-1]
+                assert.ok(Math.hypot(p.x-prev.x,p.y-prev.y)>2)
+            } else {
+                assert.ok(r-radius>2)
+                radius=r
+            }
+        }
+    }
 })

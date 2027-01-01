@@ -1,5 +1,6 @@
 import { milestones, production } from "./economy.js";
 import { clusterGeometry, corner, defaultExponent, motion } from "./geometry.js";
+import { finishes } from "./finishes.js";
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const main = document.querySelector('main');
@@ -28,8 +29,8 @@ export function setSizeExponent(game, value) {
     layout(game);
 }
 function cluster(i, n) {
-    const { period, rate, perShape } = production(i, n);
-    return { x: 0, y: 0, period, rate, i, ...clusterGeometry(i, n, perShape, sizeExponent) };
+    const { period, rate, perShape, tier } = production(i, n);
+    return { x: 0, y: 0, period, rate, i, paint: paints[tier - 1], ...clusterGeometry(i, n, perShape, sizeExponent) };
 }
 export function layout(game, change = 'view') {
     groups = game.counts.flatMap((n, i) => n ? [cluster(i, n)] : []);
@@ -40,8 +41,8 @@ export function layout(game, change = 'view') {
     const gaps = (groups.length - 1) * gap;
     const width = groups.reduce((sum, g) => sum + g.w, 0);
     const height = Math.max(...groups.map(g => g.h));
-    // Frame the first milestone in advance while shopping. Purchases within
-    // an unlocked tier leave zoom alone, even as the collection grows.
+    // Leave room for the first milestone while shopping. Show the full
+    // silhouette when a milestone lands, respecting manual pan and zoom.
     const first = milestones[0];
     const framing = groups.map(g => !shop.hidden && g.points.length < first ? cluster(g.i, first) : g);
     const frameWidth = framing.reduce((sum, g) => sum + g.w, 0);
@@ -207,31 +208,88 @@ export function popup(text, i, p) {
     }
     effects.push({ text, group: p ? undefined : i, start: performance.now(), x: p?.x ?? g.x, y: p?.y ?? g.y - g.h / 2 });
 }
-function shape(i, phase, movement, index) {
-    ctx.fillStyle = ink;
-    ctx.strokeStyle = 'white';
+// Cache the artwork in local coordinates, including the reversed lighting
+// on downward triangles. Every tile shares the same light source.
+function gradient(stops, y) {
+    const gradient = ctx.createLinearGradient(-.85, -y, .85, y);
+    for (const [offset, color] of stops)
+        gradient.addColorStop(offset, color);
+    return gradient;
+}
+const paints = finishes.map(({ base, mark, metal }) => ({
+    base, mark,
+    metal: metal && {
+        glint: metal.glint,
+        face: gradient(metal.face, .5), invertedFace: gradient(metal.face, -.5),
+        rim: gradient(metal.rim, .88), invertedRim: gradient(metal.rim, -.88)
+    }
+}));
+function outline(i, inset) {
+    const path = new Path2D();
+    const r = 1 - inset;
+    if (i === 0)
+        path.arc(0, 0, r, 0, Math.PI * 2);
+    else if (i === 1) {
+        // Inset around the centroid to keep the three edges equally thick.
+        path.moveTo(0, -1 + 3 * inset);
+        path.lineTo(1 - 2 * inset, r);
+        path.lineTo(-1 + 2 * inset, r);
+        path.closePath();
+    }
+    else
+        path.roundRect(-r, -r, 2 * r, 2 * r, corner * r);
+    return path;
+}
+const outlines = [0, 1, 2].map(i => ({
+    outer: outline(i, 0), rim: outline(i, .025), groove: outline(i, .105), face: outline(i, .134)
+}));
+function shape(g, phase, movement, index, radius, shine) {
+    const { i, paint: { base, mark, metal } } = g;
+    const { outer, rim, groove, face } = outlines[i];
+    if (i === 2)
+        ctx.scale(movement.width, 1);
+    if (metal) {
+        const inverted = g.points[index].inverted;
+        // Use a single dark lip at smaller sizes, then show the full bevel.
+        const detailed = radius >= 12;
+        const edged = radius >= 4;
+        if (edged) {
+            ctx.fillStyle = mark;
+            ctx.fill(outer);
+        }
+        if (detailed) {
+            ctx.fillStyle = inverted ? metal.invertedRim : metal.rim;
+            ctx.fill(rim);
+            ctx.fillStyle = mark;
+            ctx.fill(groove);
+        }
+        ctx.fillStyle = inverted ? metal.invertedFace : metal.face;
+        ctx.fill(detailed ? face : edged ? rim : outer);
+        if (shine > 0) {
+            ctx.globalAlpha = shine;
+            ctx.fillStyle = metal.glint;
+            ctx.fill(outer);
+            ctx.globalAlpha = 1;
+        }
+    }
+    else {
+        ctx.fillStyle = base;
+        ctx.fill(outer);
+    }
+    ctx.strokeStyle = mark;
     ctx.lineWidth = .08;
     ctx.lineCap = 'round';
     if (i === 0) {
         ctx.rotate(movement.rotation + index * 2.4);
         ctx.beginPath();
-        ctx.arc(0, 0, 1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
         ctx.arc(0, 0, .66, -1.7, -.15);
         ctx.stroke();
         ctx.beginPath();
         ctx.arc(.66, .1, .1, 0, 2 * Math.PI);
-        ctx.fillStyle = 'white';
+        ctx.fillStyle = mark;
         ctx.fill();
     }
     else if (i === 1) {
-        ctx.beginPath();
-        ctx.moveTo(0, -1);
-        ctx.lineTo(1, 1);
-        ctx.lineTo(-1, 1);
-        ctx.closePath();
-        ctx.fill();
         ctx.translate(0, .47 - .43 * movement.lift);
         ctx.beginPath();
         ctx.moveTo(-.28, .12);
@@ -240,14 +298,10 @@ function shape(i, phase, movement, index) {
         ctx.stroke();
     }
     else {
-        ctx.scale(movement.width, 1);
-        ctx.beginPath();
-        ctx.roundRect(-1, -1, 2, 2, corner);
-        ctx.fill();
         ctx.lineWidth = .06;
-        ctx.strokeStyle = '#626262';
+        ctx.globalAlpha = .33;
         ctx.strokeRect(-.5, -.5, 1, 1);
-        ctx.strokeStyle = 'white';
+        ctx.globalAlpha = 1;
         ctx.beginPath();
         ctx.rect(-.5, -.5, 1, 1);
         ctx.setLineDash([phase * 4, 4]);
@@ -273,11 +327,15 @@ export function draw(game, money, reduced) {
         }
     ctx.fill();
     ctx.textAlign = 'center';
+    const time = performance.now();
     for (const g of groups) {
         const phase = reduced ? .5 : game.elapsed[g.i] / g.period;
         const movement = motion(phase);
         const rx = g.half.x * z, ry = g.half.y * z;
         const cx = ox + g.x * z, cy = oy + g.y * z - (g.i === 1 ? .12 * movement.lift * ry : 0);
+        // A slow diagonal reflection travels across the whole cluster,
+        // independent of the much faster production animations.
+        const sweep = reduced ? -.16 : ((time / 5100 + g.i * .27) % 1) * 2 - .8;
         g.points.forEach((p, k) => {
             const px = cx + p.x * z, py = cy + p.y * z;
             if (px < -rx || py < -ry || px > w + rx || py > h + ry)
@@ -285,7 +343,8 @@ export function draw(game, money, reduced) {
             ctx.save();
             ctx.translate(px, py);
             ctx.scale(rx, p.inverted ? -ry : ry);
-            shape(g.i, phase, movement, k);
+            const band = g.paint.metal ? Math.max(0, 1 - Math.abs(.68 * p.x / g.w + .32 * p.y / g.h - sweep) * 9) : 0;
+            shape(g, phase, movement, k, rx, .65 * band * band);
             ctx.restore();
         });
         if (g.w * z > 50 || z >= camera.fit || groups.length === 1) {
@@ -296,7 +355,7 @@ export function draw(game, money, reduced) {
     }
     for (let j = effects.length - 1; j >= 0; j--) {
         const p = effects[j];
-        const age = (performance.now() - p.start) / 850;
+        const age = (time - p.start) / 850;
         if (age >= 1) {
             effects.splice(j, 1);
             continue;

@@ -48,19 +48,23 @@ type Position = {x:number, y:number, inverted?:boolean}
 export function positions(i: number, n: number): Position[] {
     const points: Position[] = []
     if (i === 0) {
-        // Build concentric rings from the hexagonal grid, filling rightward first.
-        const rows = Math.ceil(Math.sqrt(n))
-        for (let row = -rows; row <= rows; row++) {
-            for (let col = -rows; col <= rows; col++) {
-                points.push({ x: col + (row % 2) / 2, y: row * Math.sqrt(3) / 2 })
+        // Wrap successive square perimeters into rings. At a milestone
+        // each ring holds s² - (s-2)² circles, a multiple of four.
+        // Between milestones share spare space across all the rings.
+        const side = Math.ceil(Math.sqrt(n))
+        let radius = 0
+        for (let s = side % 2 ? 1 : 2; s <= side; s += 2) {
+            const throughRing = s <= 2 ? Math.min(n,s*s) : Math.round(n*s*s/(side*side))
+            const count = throughRing - points.length
+            // Keep centers at least 2.1 radii apart across rings and
+            // 2.16 along a ring (chord length = 2r sin(π/count)).
+            if (count > 1) radius = Math.max(points.length ? radius+2.1 : 0, 1.08/Math.sin(Math.PI/count))
+            for (let k=0; k<count; k++) {
+                const angle = (k+.5) * 2*Math.PI/count - Math.PI/2
+                points.push({x:radius*Math.cos(angle), y:radius*Math.sin(angle)})
             }
         }
-        const distance = (p:{x:number,y:number}) => Math.round(100*(p.x*p.x+p.y*p.y))
-        points.sort((a,b)=>distance(a)-distance(b) || b.x-a.x || b.y-a.y)
-        return points.slice(0,n).map(p=>({x:p.x*2.4, y:p.y*2.4}))
-    }
-
-    if (i === 1) {
+    } else if (i === 1) {
         // Nest downward triangles in the gaps to keep the cluster density
         // comparable to circles and squares. A complete row holds 2*row-1.
         const rows = Math.ceil(Math.sqrt(n))

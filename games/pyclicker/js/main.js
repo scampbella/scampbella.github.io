@@ -1,6 +1,7 @@
-import { advance, buy, offer, production, quote, start, tapValue, tiers } from "./economy.js";
+import { advance, buy, maxCount, migrateUncappedSave, milestones, offer, production, quote, start, tapValue, tiers } from "./economy.js";
 import { controls, draw, layout, popup, setSizeExponent } from "./board.js";
 import { defaultExponent } from "./geometry.js";
+import { finishes, shopFinish } from "./finishes.js";
 // Keep the earlier demo collection separate from new games.
 const key = 'pyclicker.shapes.v2';
 const game = start();
@@ -16,6 +17,8 @@ try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (saved) {
         Object.assign(game, saved.game);
+        if (saved.maxCount === undefined)
+            migrateUncappedSave(game);
     }
 }
 catch {
@@ -23,7 +26,7 @@ catch {
 }
 function save() {
     try {
-        localStorage.setItem(key, JSON.stringify({ game }));
+        localStorage.setItem(key, JSON.stringify({ game, maxCount }));
     }
     catch {
         status.textContent = 'Saving is unavailable in this browser.';
@@ -103,23 +106,15 @@ function money(n) {
 }
 let mode = 1;
 const buttons = document.querySelectorAll('#bulk button');
-const maxButton = document.querySelector('#bulk [value="max"]');
 buttons.forEach(b => b.onclick = () => {
     mode = b.value === 'next' || b.value === 'max' ? b.value : Number(b.value);
     buttons.forEach(el => el.setAttribute('aria-pressed', String(b === el)));
     balance();
 });
-free.onchange = () => {
-    maxButton.disabled = free.checked;
-    maxButton.title = free.checked ? 'Free upgrades have no maximum' : 'Buy as many as you can afford';
-    if (free.checked && mode === 'max')
-        buttons[0].click();
-    else
-        balance();
-};
+free.onchange = balance;
 const rows = tiers.map(({ name }, i) => {
     const row = document.createElement('article');
-    row.innerHTML = `<div class="row"><span><i class="icon i${i}"></i>${name}</span><span class="count"></span></div>
+    row.innerHTML = `<div class="row"><span><i class="icon i${i}"></i>${name}<span class="tier"></span></span><span class="count"></span></div>
       <div class="stats"></div>
       <button class="buy"><span></span><span></span></button>
       <div class="milestone"><span></span><span></span></div>
@@ -132,7 +127,8 @@ const rows = tiers.map(({ name }, i) => {
         if (!buy(game, i, mode, free.checked))
             return;
         update();
-        layout(game, unlock ? 'unlock' : 'purchase');
+        const complete = milestones.includes(game.counts[i]);
+        layout(game, unlock ? 'unlock' : complete ? 'view' : 'purchase');
         save();
     };
     return { row, button };
@@ -141,13 +137,17 @@ function update() {
     let total = 0;
     rows.forEach(({ row }, i) => {
         const n = game.counts[i];
-        const { each, rate, period, next, speedBonus } = production(i, n);
+        const { tier, each, rate, period, next, speedBonus } = production(i, n);
         total += rate;
+        row.style.setProperty('--finish', shopFinish(tier));
+        const tierLabel = row.querySelector('.tier');
+        tierLabel.textContent = n ? 'Tier ' + tier : '';
+        tierLabel.setAttribute('aria-description', n ? finishes[tier - 1].name : '');
         row.querySelector('.count').textContent = '×' + regular.format(n);
         row.querySelector('.stats').textContent = money(each) + ' each / ' + regular.format(period) + 's';
         const info = row.querySelector('.milestone');
         info.children[0].textContent = next ? (speedBonus ? '2× value · 1.4× speed' : '2× value') : 'All milestones reached';
-        info.children[1].textContent = next ? n + ' / ' + next : '';
+        info.children[1].textContent = regular.format(n) + ' / ' + regular.format(next ?? maxCount);
         row.querySelector('.track div').style.width = (next ? n / next * 100 : 100) + '%';
     });
     document.querySelector('#income').textContent = '+' + money(total) + ' / sec';
@@ -160,13 +160,13 @@ function balance() {
     rows.forEach(({ button }, i) => {
         const n = game.counts[i];
         const { quantity, price, locked, next, canBuy } = offer(game, i, mode, free.checked);
-        const complete = mode === 'next' && !next;
-        const cost = mode === 'max' && !quantity ? quote(i, n, 1) : price;
+        const complete = !next;
+        const cost = !complete && mode === 'max' && !quantity ? quote(i, n, 1) : price;
         let label = (n ? 'Buy ' : 'Unlock ') + regular.format(quantity);
         if (locked)
             label = 'Get ' + tiers[i - 1].name;
         else if (complete)
-            label = 'No more milestones';
+            label = 'Maxed out';
         else if (!quantity)
             label = n ? 'Buy 1' : 'Unlock 1';
         else if (mode === 'next' && n > 0 && next)
@@ -175,8 +175,8 @@ function balance() {
         button.disabled = !canBuy;
         button.children[0].textContent = label;
         button.children[1].textContent = total;
-        button.setAttribute('aria-label', [label, tiers[i].name, total].filter(Boolean).join(' · '));
-        button.title = complete ? '' : free.checked ? 'Free upgrades enabled' : 'Exact cost $' + regular.format(cost);
+        const spokenPrice = complete || free.checked ? total : '$' + regular.format(cost);
+        button.setAttribute('aria-label', [label, tiers[i].name, spokenPrice].filter(Boolean).join(' · '));
     });
 }
 let last = performance.now();

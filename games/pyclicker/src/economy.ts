@@ -9,14 +9,17 @@ export function start() {
 }
 export type Game = ReturnType<typeof start>
 
+// A side of s fits s² tiles in both the triangle and square, or a full disk.
+export const milestones = [3,5,7,10,14,20,24,28,32].map(side => side ** 2)
+export const maxCount = milestones.at(-1)!
+
 // Multipliers are cumulative. Every other milestone also shortens the cycle.
-export const milestones = [10,25,50,100,200,400,600,800,1000]
 export function production(i: number, count: number) {
     const step = milestones.filter(n => count >= n).length
     const each = tiers[i].value * 2 ** step
     const period = tiers[i].seconds / 1.4 ** Math.floor(step / 2)
     const perShape = each / period
-    return {each, period, perShape, rate: count * perShape, next: milestones[step], speedBonus: step % 2 === 1}
+    return {tier: step + 1, each, period, perShape, rate: count * perShape, next: milestones[step], speedBonus: step % 2 === 1}
 }
 
 export type Quantity = number | 'max' | 'next'
@@ -31,17 +34,35 @@ export function quote(i: number, count: number, quantity: number) {
     return price
 }
 
+// The original saves allowed purchases past the last bonus at 1,000.
+export function migrateUncappedSave(game: Game) {
+    const oldTargets = [10,25,50,100,200,400,600,800,1000]
+    game.counts.forEach((n,i) => {
+        if (!n) return
+        const oldStep = oldTargets.filter(target => n >= target).length
+        const count = n >= oldTargets.at(-1)! ? maxCount : n
+        if (n > maxCount) game.money += quote(i,maxCount,n-maxCount)
+        game.counts[i] = count
+        // Carry over the fraction of the current cycle, including partial purchases.
+        const {period,each} = production(i,count)
+        const oldPeriod = tiers[i].seconds / 1.4 ** Math.floor(oldStep / 2)
+        game.elapsed[i] *= period / oldPeriod
+        game.unearned[i] *= count * each / (n * tiers[i].value * 2 ** oldStep)
+    })
+}
+
 // Use the same rounded prices for the live shop preview and the purchase.
 export function offer(game: Game, i: number, mode: Quantity, free = false) {
     const n = game.counts[i]
+    const remaining = Math.max(0,maxCount-n)
     const locked = i > 0 && !game.counts[i-1]
     const next = milestones.find(target => target > n)
     let quantity = 0
     let price = 0
     if (mode === 'max') {
-        // There is no finite maximum while developer purchases are free.
-        if (!free && !locked && Number.isFinite(game.money)) {
-            while (true) {
+        if (free && !locked) quantity = remaining
+        else if (!locked && Number.isFinite(game.money)) {
+            while (quantity < remaining) {
                 const cost = unitPrice(i,n+quantity)
                 if (price + cost > game.money) break
                 price += cost
@@ -49,7 +70,7 @@ export function offer(game: Game, i: number, mode: Quantity, free = false) {
             }
         }
     } else {
-        quantity = mode === 'next' ? (next ?? n) - n : mode
+        quantity = mode === 'next' ? (next ?? n) - n : Math.min(mode,remaining)
         if (!free) price=quote(i,n,quantity)
     }
     return {quantity,price,locked,next,canBuy:!locked && quantity>0 && price<=game.money}
