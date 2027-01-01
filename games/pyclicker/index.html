@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyClicker</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <canvas tabindex="0" aria-label="Shapes earn money automatically. Scroll to zoom and drag to pan."></canvas>
+  <section id="balance"><strong id="cash">$0</strong><div id="income"></div></section>
+</main>
+<button id="open-shop" aria-controls="shop" aria-expanded="false">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 7h16l1 14H3L4 7Z M8 10V6a4 4 0 0 1 8 0v4"/>
+  </svg>
+  Shop
+</button>
+<aside id="shop" hidden aria-label="Shape shop">
+  <div class="heading">
+    <h2>Shop</h2>
+    <div id="bulk" role="group" aria-label="Purchase quantity">
+      <button value="1" aria-pressed="true">×1</button>
+      <button value="10" aria-pressed="false">×10</button>
+      <button value="100" aria-pressed="false">×100</button>
+      <button value="max" aria-pressed="false" title="Buy as many as you can afford">Max</button>
+      <button value="next" aria-pressed="false" title="Buy up to the next milestone">Next</button>
+    </div>
+    <button class="close" id="close-shop" aria-label="Close shop">×</button>
+  </div>
+  <div id="items"></div>
+</aside>
+<div id="zoom" role="group" aria-label="Board zoom">
+  <button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
+  <button id="percent" title="Reset to starting zoom">100%</button>
+  <button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
+  <button id="fit" aria-label="Center and fit all shapes" title="Center and fit all shapes">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 7V3H7M13 3H17V7M3 13V17H7M13 17H17V13"/>
+      <circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+</div>
+<button id="wrench" aria-label="Developer tools" aria-expanded="false" aria-controls="tools" title="Developer tools">
+  <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="none" aria-hidden="true">
+    <path d="M14.5 6.5 18.6 2.4A6.2 6.2 0 0 0 10.5 10L3 17.5A2.5 2.5 0 0 0 6.5 21L14 13.5A6.2 6.2 0 0 0 21.6 5.4L17.5 9.5Z"/>
+  </svg>
+</button>
+<aside id="tools" hidden aria-label="Developer tools">
+  <div class="heading"><h2>Developer tools</h2><button class="close" id="close-tools" aria-label="Close developer tools">×</button></div>
+  <form id="cash-form">
+    <label for="amount">Cash</label>
+    <div class="row">
+      <input type="number" id="amount" required min="0" max="9007199254740991" step="1">
+      <button>Set cash</button>
+    </div>
+  </form>
+  <label class="row" for="free">Free upgrades<input type="checkbox" id="free"></label>
+  <label class="row" for="click-income">Click income<input type="checkbox" id="click-income"></label>
+  <label for="exponent" class="row">Size exponent <output for="exponent" id="exponent-value"></output></label>
+  <input type="range" id="exponent" min="0.25" max="1" step="0.05" aria-describedby="scale-note">
+  <small id="scale-note">0.50 matches area to income per second.</small>
+  <button id="reset">Reset progress</button>
+</aside>
+<div id="status" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
