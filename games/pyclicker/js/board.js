@@ -6,6 +6,7 @@ const ctx = canvas.getContext('2d');
 const main = document.querySelector('main');
 const shop = document.querySelector('#shop');
 const tools = document.querySelector('#tools');
+const guide = document.querySelector('#tier-guide');
 const clickIncome = document.querySelector('#click-income');
 const openShop = document.querySelector('#open-shop');
 const balance = document.querySelector('#balance');
@@ -30,13 +31,15 @@ export function setSizeExponent(game, value) {
 }
 function cluster(i, n) {
     const { period, rate, perShape, tier } = production(i, n);
-    return { x: 0, y: 0, period, rate, i, paint: paints[tier - 1], ...clusterGeometry(i, n, perShape, sizeExponent) };
+    const geometry = clusterGeometry(i, n, perShape, sizeExponent);
+    const rise = i === 1 ? .12 * geometry.half.y : 0;
+    return { x: 0, y: 0, period, rate, i, paint: paints[tier - 1], rise, ...geometry };
 }
 export function layout(game, change = 'view') {
     groups = game.counts.flatMap((n, i) => n ? [cluster(i, n)] : []);
     const top = balance.getBoundingClientRect().bottom + 62;
     const bottom = (shop.hidden ? openShop : shop).offsetTop - 54;
-    const available = tools.hidden ? main.clientWidth : tools.offsetLeft;
+    const available = !tools.hidden ? tools.offsetLeft : !guide.hidden ? guide.offsetLeft : main.clientWidth;
     const gap = Math.min(175, available * .11);
     const gaps = (groups.length - 1) * gap;
     const width = groups.reduce((sum, g) => sum + g.w, 0);
@@ -290,7 +293,7 @@ function shape(g, phase, movement, index, radius, shine) {
         ctx.fill();
     }
     else if (i === 1) {
-        ctx.translate(0, .47 - .43 * movement.lift);
+        ctx.translate(0, movement.arrowY);
         ctx.beginPath();
         ctx.moveTo(-.28, .12);
         ctx.lineTo(0, -.40);
@@ -329,10 +332,10 @@ export function draw(game, money, reduced) {
     ctx.textAlign = 'center';
     const time = performance.now();
     for (const g of groups) {
-        const phase = reduced ? .5 : game.elapsed[g.i] / g.period;
+        const phase = reduced ? (g.i === 1 ? .25 : .5) : game.elapsed[g.i] / g.period;
         const movement = motion(phase);
         const rx = g.half.x * z, ry = g.half.y * z;
-        const cx = ox + g.x * z, cy = oy + g.y * z - (g.i === 1 ? .12 * movement.lift * ry : 0);
+        const cx = ox + g.x * z, cy = oy + (g.y - g.rise * movement.lift) * z;
         // A slow diagonal reflection travels across the whole cluster,
         // independent of the much faster production animations.
         const sweep = reduced ? -.16 : ((time / 5100 + g.i * .27) % 1) * 2 - .8;
@@ -368,7 +371,7 @@ export function draw(game, money, reduced) {
         ctx.lineWidth = 4;
         const group = p.group === undefined ? null : groups[p.group];
         const px = ox + (group?.x ?? p.x) * z;
-        const py = oy + (group ? group.y - group.h / 2 : p.y) * z - 10 - age * 28;
+        const py = oy + (group ? group.y - group.h / 2 - group.rise : p.y) * z - 10 - age * 28;
         ctx.strokeText(p.text, px, py);
         ctx.fillStyle = ink;
         ctx.fillText(p.text, px, py);

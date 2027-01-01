@@ -32,9 +32,12 @@ export function clusterGeometry(i, count, perShape, exponent = defaultExponent) 
 // One complete motion per production cycle, including after speed upgrades.
 export function motion(phase) {
     const flip = Math.max(0, (phase - .9) * 10);
+    const lift = (1 + Math.cos(phase * Math.PI * 2)) / 2;
     return {
         rotation: phase * Math.PI * 2,
-        lift: Math.sin(phase * Math.PI) ** 2,
+        lift,
+        // The tile transform mirrors this short stroke for inverted triangles.
+        arrowY: .47 - .43 * lift,
         width: Math.max(.06, Math.abs(Math.cos(Math.PI * flip)))
     };
 }

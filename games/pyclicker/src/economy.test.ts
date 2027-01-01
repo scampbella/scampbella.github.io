@@ -201,11 +201,26 @@ test('animation phase wraps on the same tick as the payout',()=>{
     assert.equal(motion(game.elapsed[0]/fast.period).rotation,0)
     advance(game,3-fast.period)
     assert.equal(motion(game.elapsed[2]/6).width,1)
-    assert.equal(motion(game.elapsed[1]/3).lift,0)
+    assert.equal(motion(game.elapsed[1]/3).lift,1)
     advance(game,2.7)
     assert.ok(motion(game.elapsed[2]/6).width<.1)
     assert.equal(advance(game,.3)[2],3840)
     assert.equal(motion(game.elapsed[2]/6).width,1)
+})
+test('triangle arrows finish their short stroke on the payout at every speed',()=>{
+    for(const count of [1,...milestones]){
+        const game=start()
+        game.counts[1]=count
+        const {period,each}=production(1,count)
+        const arrowY=()=>motion(game.elapsed[1]/period).arrowY
+        assert.equal(advance(game,period/2)[1],0)
+        assert.equal(arrowY(),.47)
+        assert.equal(advance(game,period/4)[1],0)
+        assert.ok(Math.abs(arrowY()-.255)<1e-10)
+        assert.equal(advance(game,period/4)[1],count*each)
+        assert.ok(Math.abs(arrowY()-.04)<1e-10)
+        assert.equal(motion(1).arrowY,arrowY())
+    }
 })
 test('each purchase has a distinct position and each cluster has its own outline',()=>{
     for(const n of [1,2,3,4,5,6,7,8,9,10,11,16,25,50,1000]){

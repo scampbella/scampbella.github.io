@@ -9,6 +9,9 @@ const shop = document.querySelector('#shop');
 const openShop = document.querySelector('#open-shop');
 const tools = document.querySelector('#tools');
 const wrench = document.querySelector('#wrench');
+const help = document.querySelector('#help');
+const guide = document.querySelector('#tier-guide');
+const closeGuide = document.querySelector('#close-guide');
 const free = document.querySelector('#free');
 const amount = document.querySelector('#amount');
 const status = document.querySelector('#status');
@@ -32,44 +35,49 @@ function save() {
         status.textContent = 'Saving is unavailable in this browser.';
     }
 }
-function showShop(open) {
-    if (shop.hidden === !open)
+const colorList = guide.querySelector('ol');
+finishes.forEach(({ name }, index) => {
+    const tier = index + 1;
+    const item = document.createElement('li');
+    item.style.setProperty('--finish', shopFinish(tier));
+    item.innerHTML = `<span>Tier ${tier}</span><i class="icon i0"></i>${name}`;
+    colorList.append(item);
+});
+const panels = [
+    { panel: shop, button: openShop },
+    { panel: guide, button: help },
+    { panel: tools, button: wrench }
+];
+function showPanel(active) {
+    if (!active && panels.every(({ panel }) => panel.hidden))
         return;
-    const restoreFocus = shop.contains(document.activeElement);
-    shop.hidden = !open;
-    openShop.hidden = open;
-    openShop.setAttribute('aria-expanded', String(open));
-    if (open) {
+    openShop.hidden = active === shop;
+    for (const { panel, button } of panels) {
+        const restoreFocus = !active && panel.contains(document.activeElement);
+        panel.hidden = panel !== active;
+        button.setAttribute('aria-expanded', String(panel === active));
+        if (restoreFocus)
+            button.focus();
+    }
+    if (active === shop) {
         balance();
         shop.querySelector('[aria-pressed=true]').focus();
     }
-    else if (restoreFocus)
-        openShop.focus();
-    layout(game);
-}
-function showTools(open) {
-    if (tools.hidden === !open)
-        return;
-    tools.hidden = !open;
-    wrench.setAttribute('aria-expanded', String(open));
-    if (open) {
-        showShop(false);
+    else if (active === tools) {
         amount.value = String(game.money);
         amount.select();
     }
+    else if (active === guide)
+        closeGuide.focus();
     layout(game);
 }
 function dismiss() {
-    showTools(false);
-    showShop(false);
+    showPanel();
 }
-wrench.onclick = () => showTools(!!tools.hidden);
-openShop.onclick = () => {
-    showTools(false);
-    showShop(true);
-};
-document.querySelector('#close-tools').onclick = () => showTools(false);
-document.querySelector('#close-shop').onclick = () => showShop(false);
+for (const { panel, button } of panels) {
+    button.onclick = () => showPanel(panel.hidden ? panel : undefined);
+    panel.querySelector('.close').onclick = dismiss;
+}
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape')
         dismiss();
@@ -80,7 +88,7 @@ document.querySelector('#cash-form').onsubmit = e => {
     game.money = amount.valueAsNumber;
     balance();
     save();
-    showTools(false);
+    dismiss();
 };
 free.checked = false;
 const exponent = document.querySelector('#exponent');
@@ -114,11 +122,15 @@ buttons.forEach(b => b.onclick = () => {
 free.onchange = balance;
 const rows = tiers.map(({ name }, i) => {
     const row = document.createElement('article');
-    row.innerHTML = `<div class="row"><span><i class="icon i${i}"></i>${name}<span class="tier"></span></span><span class="count"></span></div>
+    row.innerHTML = `<div class="row"><span><i class="icon i${i}"></i>${name}</span><span class="count"></span></div>
       <div class="stats"></div>
       <button class="buy"><span></span><span></span></button>
-      <div class="milestone"><span></span><span></span></div>
-      <div class="track"><div></div></div>`;
+      <div class="milestone">
+        <span class="tier"></span>
+        <div class="track"><div></div></div>
+        <span class="progress"></span>
+      </div>
+      <div class="bonus"></div>`;
     document.querySelector('#items').append(row);
     const button = row.querySelector('button');
     button.onclick = () => {
@@ -141,13 +153,12 @@ function update() {
         total += rate;
         row.style.setProperty('--finish', shopFinish(tier));
         const tierLabel = row.querySelector('.tier');
-        tierLabel.textContent = n ? 'Tier ' + tier : '';
-        tierLabel.setAttribute('aria-description', n ? finishes[tier - 1].name : '');
+        tierLabel.textContent = 'Tier ' + tier;
+        tierLabel.setAttribute('aria-description', finishes[tier - 1].name);
         row.querySelector('.count').textContent = '×' + regular.format(n);
         row.querySelector('.stats').textContent = money(each) + ' each / ' + regular.format(period) + 's';
-        const info = row.querySelector('.milestone');
-        info.children[0].textContent = next ? (speedBonus ? '2× value · 1.4× speed' : '2× value') : 'All milestones reached';
-        info.children[1].textContent = regular.format(n) + ' / ' + regular.format(next ?? maxCount);
+        row.querySelector('.bonus').textContent = next ? (speedBonus ? 'Next · 2× value · 1.4× speed' : 'Next · 2× value') : 'All milestones reached';
+        row.querySelector('.progress').textContent = regular.format(n) + ' / ' + regular.format(next ?? maxCount);
         row.querySelector('.track div').style.width = (next ? n / next * 100 : 100) + '%';
     });
     document.querySelector('#income').textContent = '+' + money(total) + ' / sec';
@@ -169,8 +180,6 @@ function balance() {
             label = 'Maxed out';
         else if (!quantity)
             label = n ? 'Buy 1' : 'Unlock 1';
-        else if (mode === 'next' && n > 0 && next)
-            label += ' → ' + regular.format(next);
         const total = complete ? '' : free.checked ? 'Free' : money(cost);
         button.disabled = !canBuy;
         button.children[0].textContent = label;
