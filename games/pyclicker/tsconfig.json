@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "lib": ["ES2022","DOM","DOM.Iterable"],
+    "rootDir": "src", "outDir": "js", "types": [],
+    "strict": true, "noEmitOnError": true, "noUnusedLocals": true,
+    "rewriteRelativeImportExtensions": true, "skipLibCheck": true
+  },
+  "include": ["src/*.ts"], "exclude": ["src/*.test.ts"]
+}
