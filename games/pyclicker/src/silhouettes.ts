@@ -41,9 +41,10 @@ function normalize(path:Point[]){
     })
     return {points,aspect:h/w,area:Math.abs(area)*2/(w*w)}
 }
+const starInner=.46
 const extra=[
-    radial(5), [{x:0,y:-1},{x:.78,y:0},{x:0,y:1},{x:-.78,y:0}],
-    heart(), radial(10,.46), crescent(), radial(16,.62)
+    radial(6), [{x:0,y:-1},{x:.78,y:0},{x:0,y:1},{x:-.78,y:0}],
+    heart(), radial(10,starInner), crescent(), radial(16,.62)
 ].map(normalize)
 
 export function silhouette(i:number){return extra[i-3]}
@@ -83,22 +84,27 @@ function smallStar(n:number){
     return [...ring(core,radius,core===4 ? .5 : 0),...ring(5,Math.max(2.85,radius+2.17))]
 }
 
-// Each additional pentagon ring has five more tiles than the last.
+// Each additional hexagon ring has six more tiles than the last.
 // A star adds five triangular points to a downward-facing pentagon.
 const triangular=(n:number)=>n*(n+1)/2
-export const pentagonTargets=[2,3,4,6,8,12,15,17,20].map(k=>1+5*triangular(k))
+export const hexagonTargets=[2,3,4,5,7,11,14,16,18].map(k=>1+6*triangular(k))
 export const starTargets=[1,2,3,4,6,8,10,12,14].map(k=>1+10*triangular(k))
 
-function pentagon(n:number,down=false){
+const starStep=2.35
+function polygonRings(n:number,sides:5|6){
+    // A star has a downward-facing pentagonal core. Hexagons point up.
+    const offset=sides===5 ? .5 : 0
+    const step=sides===5 ? starStep : 2.48
+    const aspect=sides===5 ? 1 : silhouette(3).aspect
     const points=[{x:0,y:0}]
     for(let ring=1;points.length<n;ring++){
-        const count=Math.min(n-points.length,ring*5)
+        const count=Math.min(n-points.length,ring*sides)
+        const vertex=(j:number)=>polar((j+offset)*2*Math.PI/sides,ring*step)
         // Spread a partial ring evenly around the perimeter.
         for(let k=0;k<count;k++){
-            const t=k*5/count
-            const vertex=(j:number)=>polar((j/5+(down ? .5 : 0))*2*Math.PI,ring*2.35)
+            const t=k*sides/count
             const a=vertex(Math.floor(t)), b=vertex(Math.floor(t)+1)
-            points.push({x:a.x+(b.x-a.x)*(t%1),y:a.y+(b.y-a.y)*(t%1)})
+            points.push({x:a.x+(b.x-a.x)*(t%1),y:(a.y+(b.y-a.y)*(t%1))/aspect})
         }
     }
     return points
@@ -124,15 +130,14 @@ function sunRaySize(n:number){
     return previous.perRay
 }
 
-function rays(points:Point[],sides:number,perRay:number,base:number,pitch:number,height:number){
-    const depth=Math.round((Math.sqrt(1+8*perRay)-1)/2)
-    let left=perRay
-    for(let level=depth;level>0;level--){
-        const count=Math.min(left-level+1,Math.round(2*left/(level+1)))
-        left-=count
-        const distance=base+height*(depth-level+1)
-        for(let j=0;j<sides;j++){
-            const axis=polar(j*2*Math.PI/sides)
+function rays(points:Point[],sides:number,total:number,depth:number,base:number,pitch:number,height:number){
+    for(let j=0;j<sides;j++){
+        const axis=polar(j*2*Math.PI/sides)
+        let left=Math.round((j+1)*total/sides)-Math.round(j*total/sides)
+        for(let level=depth;level>0;level--){
+            const count=Math.min(left-level+1,Math.round(2*left/(level+1)))
+            left-=count
+            const distance=base+height*(depth-level+1)
             for(let k=0;k<count;k++){
                 const offset=(k-(count-1)/2)*pitch
                 points.push({x:axis.x*distance-axis.y*offset,y:axis.y*distance+axis.x*offset})
@@ -147,15 +152,29 @@ export function sunPositions(n:number,disk:(count:number)=>Point[]){
     const perRay=sunRaySize(n)
     const points=disk(n-8*perRay)
     const radius=Math.max(...points.map(p=>Math.hypot(p.x,p.y)))
-    return rays(points,8,perRay,Math.max(.9,radius),2.12,2.15)
+    const depth=Math.round((Math.sqrt(1+8*perRay)-1)/2)
+    return rays(points,8,8*perRay,depth,Math.max(.9,radius),2.12,2.15)
 }
 
 function star(n:number){
     if(n<11) return smallStar(n)
-    const perRay=Math.round((n-1)/10)
-    const points=pentagon(n-5*perRay,true)
-    const radius=Math.max(...points.map(p=>Math.hypot(p.x,p.y)))
-    return rays(points,5,perRay,radius*Math.cos(Math.PI/5),2*2.35*Math.sin(Math.PI/5),3.05)
+    // The inner pentagon occupies this fraction of the star's area.
+    // Round to whole rings so every arm starts on a complete edge.
+    const angle=Math.PI/5
+    const coreShare=starInner*Math.cos(angle)
+    // Size the core for the fullest arm so a partially filled set of
+    // five cannot push adjacent arms into each other at the corners.
+    const sector=Math.ceil((n-1)/5)
+    const idealRings=(Math.sqrt(1+8*sector*coreShare)-1)/2
+    const rings=Math.round(idealRings)
+    const points=polygonRings(1+5*triangular(rings),5)
+    const remaining=n-points.length
+    // Continue the pentagon's spacing in both directions. Derive the
+    // tip distance before rounding so adding a ring never shortens it.
+    const pitch=2*starStep*Math.sin(angle)
+    const height=starStep*Math.cos(angle)
+    const depth=Math.min(Math.floor(remaining/5),Math.round(idealRings/coreShare)-rings)
+    return rays(points,5,remaining,depth,rings*height,pitch,height)
 }
 
 // For curved outlines, a completed profile has a whole number of icons
@@ -179,7 +198,7 @@ export const heartTargets=hearts.map(p=>p.count)
 export const crescentTargets=crescents.map(p=>p.count)
 
 export function silhouettePositions(i:number,n:number):Point[]{
-    if(i===3) return pentagon(n)
+    if(i===3) return polygonRings(n,6)
     if(i===4) return diamond(n)
     if(i===6) return star(n)
     if(n===1) return [{x:0,y:0}]

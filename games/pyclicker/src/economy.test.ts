@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, buy, maxCount, migrateSave, restore, saveVersion, offer, production, quote, start, tiers } from './economy.ts'
-import { clusterGeometry, corner, motion, positions } from './geometry.ts'
+import { boardGrid, clusterGeometry, corner, cycleBar, motion, payoutStyle, payoutY, positions, rateOpacity, rateStyle } from './geometry.ts'
 import { silhouette } from './silhouettes.ts'
-import { finishes, shopFinish } from './finishes.ts'
+import { finishes } from './finishes.ts'
 
 test('each shape changes color on its own milestones, including bulk purchases',()=>{
     assert.deepEqual(finishes.map(f=>f.name),[
@@ -21,10 +21,8 @@ test('each shape changes color on its own milestones, including bulk purchases',
     assert.ok(buy(game,1,784,true))
     assert.ok(buy(game,2,576,true))
     assert.deepEqual(game.counts.map((n,i)=>production(i,n).tier),[10,9,8,1,1,1,1,1,1])
-    for(const [index,finish] of finishes.entries()){
-        assert.equal(!!finish.metal,index>=7)
-        assert.equal(shopFinish(index+1).startsWith('linear-gradient'),index>=7)
-    }
+    assert.equal(new Set(finishes.map(f=>f.base)).size,10)
+    for(const finish of finishes) assert.match(finish.base,/^#[0-9a-f]{6}$/i)
 })
 
 test('a new game starts with one circle and no money',()=>{
@@ -131,7 +129,7 @@ test('old saves keep the final bonus, get excess purchases back, and keep cycle 
     assert.deepEqual(game.counts,[1024,1024,790])
     assert.equal(game.money,50+[1024,1025,1026].reduce((sum,n)=>sum+Math.ceil(120*(1+n/12)**2.9),0))
     assert.ok(Math.abs(game.elapsed[2]/production(2,790).period-.5)<1e-10)
-    assert.equal(game.unearned[2],100*production(2,790).each/(120*2**7))
+    assert.ok(Math.abs(game.unearned[2]/production(2,790).each-100/(120*2**7))<1e-10)
 })
 test('a milestone only affects remaining production time',()=>{
     const game=start()
@@ -187,6 +185,35 @@ test('buying a shape leaves its size unchanged until its own income changes',()=
     assert.equal(production(1,9).perShape,8)
 })
 
+test('the largest cluster sets the same cell size across all three rows and columns',()=>{
+    const items=tiers.map((_,i)=>({i,w:10+i,h:20+i,rise:0}))
+    for(const largest of [0,4,8]){
+        const gridItems=items.map(g=>g.i===largest ? {...g,w:240,h:300} : g)
+        const {positions,pitch,zoom}=boardGrid(gridItems,1100,610,3.6,{})
+        assert.ok(pitch>300)
+        assert.ok((pitch*2+300)*zoom<=610)
+        positions.forEach(({x,y},i)=>{
+            assert.equal(x,(i%3-1)*pitch)
+            assert.equal(y,(Math.floor(i/3)-1)*pitch)
+        })
+    }
+})
+
+test('drags stay relative to the grid through growth, skipped unlocks and resizing',()=>{
+    const offsets={8:{x:-.5,y:.25}}
+    for(const size of [100,10000]){
+        const items=[0,2,8].map(i=>({i,w:i===8?size:12,h:14,rise:0}))
+        for(const width of [500,1300]){
+            const {positions,pitch}=boardGrid(items,width,720,3.6,offsets)
+            assert.deepEqual(positions,[
+                {x:-pitch,y:-pitch},{x:pitch,y:-pitch},{x:pitch*.5,y:pitch*1.25}
+            ])
+            const reset=boardGrid(items,width,720,3.6,{})
+            assert.deepEqual(reset.positions[2],{x:pitch,y:pitch})
+        }
+    }
+})
+
 test('the cluster bounds follow the icons, including new rows',()=>{
     for(const n of [1,2,3,10,16,25,50,1000]){
         for(const i of tiers.keys()){
@@ -211,12 +238,12 @@ test('animation phase wraps on the same tick as the payout',()=>{
     assert.deepEqual(advance(game,fast.period/2),[400,0,0])
     assert.equal(motion(game.elapsed[0]/fast.period).rotation,0)
     advance(game,3-fast.period)
-    assert.equal(motion(game.elapsed[2]/6).width,1)
+    assert.equal(motion(game.elapsed[2]/10).width,1)
     assert.equal(motion(game.elapsed[1]/3).lift,1)
-    advance(game,2.7)
-    assert.ok(motion(game.elapsed[2]/6).width<.1)
-    assert.equal(advance(game,.3)[2],3840)
-    assert.equal(motion(game.elapsed[2]/6).width,1)
+    advance(game,6.5)
+    assert.ok(motion(game.elapsed[2]/10).width<.1)
+    assert.equal(advance(game,.5)[2],6400)
+    assert.equal(motion(game.elapsed[2]/10).width,1)
 })
 test('triangle arrows finish their short stroke on the payout at every speed',()=>{
     for(const count of [1,...tiers[1].targets]){
@@ -326,7 +353,7 @@ test('a three-shape save retains cash, ownership and pending cycle fractions',()
 })
 
 test('the nine shapes pay on their own cycle regardless of purchase order',()=>{
-    assert.deepEqual(tiers.map(t=>t.name),['Circle','Triangle','Square','Pentagon','Diamond','Heart','Star','Crescent','Sun'])
+    assert.deepEqual(tiers.map(t=>t.name),['Circle','Triangle','Square','Hexagon','Diamond','Heart','Star','Crescent','Sun'])
     const game=start()
     for(let i=tiers.length-1;i>=1;i--){
         game.money=tiers[i].price
@@ -357,6 +384,27 @@ test('new clusters preserve tile counts between milestones and mirror their comp
     }
 })
 
+test('the star keeps the same row and column spacing from its center to its tips',()=>{
+    const wedge=Math.tan(Math.PI/5)
+    for(const n of tiers[6].targets){
+        const rows=new Map<number,number[]>()
+        for(const {x,y} of positions(6,n)){
+            if(Math.abs(x)>-y*wedge+1e-6) continue
+            const key=Math.round(-y*1e6)
+            if(!rows.has(key)) rows.set(key,[])
+            rows.get(key)!.push(x)
+        }
+        const heights=[...rows.keys()].sort((a,b)=>a-b)
+        const pitch=2*heights[1]*wedge/1e6
+        for(const [i,height] of heights.entries()){
+            assert.ok(Math.abs(height-i*heights[1])<=i)
+            const xs=rows.get(height)!.sort((a,b)=>a-b)
+            for(let j=1;j<xs.length;j++) assert.ok(Math.abs(xs[j]-xs[j-1]-pitch)<1e-5)
+        }
+        assert.equal(rows.get(heights.at(-1)!)!.length,1)
+    }
+})
+
 test('the old shared milestones migrate once without losing a color or a partial cycle',()=>{
     const game=start()
     game.counts.fill(25)
@@ -364,8 +412,9 @@ test('the old shared milestones migrate once without losing a color or a partial
     game.unearned[3]=25*210*4/2
     migrateSave(game,2)
     assert.deepEqual(game.counts,tiers.map(t=>t.targets[1]))
-    assert.equal(game.elapsed[3],2.5)
-    assert.equal(advance(game,2.5)[3],31*840*4/2)
+    const half=production(3,37).period/2
+    assert.equal(game.elapsed[3],half)
+    assert.equal(advance(game,half)[3],37*3600*4/2)
     game.counts.fill(1024)
     migrateSave(game,2)
     assert.deepEqual(game.counts,tiers.map((_,i)=>maxCount(i)))
@@ -379,11 +428,12 @@ test('an unlock is paid once, even in a bulk order',()=>{
     }
 })
 
-test('pentagon, star and sun milestones have complete rotational symmetry',()=>{
+test('hexagon, star and sun milestones have complete rotational symmetry',()=>{
     for(const i of [3,6,8]){
-        const angle=2*Math.PI/(i===8?8:5)
+        const angle=2*Math.PI/(i===8?8:i===3?6:5)
         for(const n of tiers[i].targets){
             const points=positions(i,n)
+            if(i===3) for(const p of points) p.y*=silhouette(i).aspect
             const key=(x:number,y:number)=>Math.round(x*1e5)+','+Math.round(y*1e5)
             const centers=new Set(points.map(p=>key(p.x,p.y)))
             for(const {x,y} of points) assert.ok(centers.has(key(
@@ -400,9 +450,9 @@ test('an existing v3 Sun keeps its partial payout and does not earn invented off
     old.unearned[8]=70_800/2
     const {game,earned}=restore({game:old,version:3},Date.now())
     assert.equal(earned,0)
-    assert.equal(game.elapsed[8],6)
-    assert.equal(advance(game,6)[8],1_440_000)
-    assert.equal(advance(game,12)[8],2_880_000)
+    assert.equal(game.elapsed[8],1800)
+    assert.equal(advance(game,1800)[8],432_000_000)
+    assert.equal(advance(game,3600)[8],864_000_000)
 })
 
 test('offline time pays at full speed, preserving the unfinished cycle and purchase timing',()=>{
@@ -424,7 +474,7 @@ test('offline time pays at full speed, preserving the unfinished cycle and purch
     assert.equal(restore(snapshot,snapshot.savedAt-1000).earned,0)
 })
 
-test('base purchases take at most ten minutes to repay and repeat prices never drop',()=>{
+test('average income covers base prices within ten minutes and repeat prices never drop',()=>{
     for(const [i,t] of tiers.entries()){
         assert.ok(t.price/production(i,1).rate<=600)
         let price=t.price
@@ -478,4 +528,125 @@ test('three check-ins a day reach all gold in roughly one week with Max or Next'
         }
         assert.ok(hours>=144 && hours<=192,mode+' finished after '+hours+' hours')
     }
+})
+
+test('rates scale with zoom and only fade near another label or cluster',()=>{
+    const fit=rateStyle(1)
+    assert.equal(fit.size,14)
+    assert.ok(rateStyle(2).size>fit.size)
+    for(const zoom of [1,.8,.5,.3]){
+        const {size,offset}=rateStyle(zoom)
+        assert.ok(size>=11 && size<=14)
+        const label={x:0,y:offset,w:45,h:size}
+        const neighbor={...label,x:220*zoom}
+        const below={x:0,y:72*zoom+20,w:70,h:40}
+        assert.equal(rateOpacity(label,[label,neighbor,below]),1)
+    }
+    const a={x:0,y:0,w:40,h:12}
+    assert.equal(rateOpacity(a,[{...a,x:44}]),.5)
+    assert.equal(rateOpacity(a,[{...a,x:39}]),0)
+})
+
+test('cycle bars stay below their rates and fade first in tight rows',()=>{
+    for(const scale of [.1,.5,1,2,10]){
+        const {size}=rateStyle(scale)
+        const label={x:25,y:0,w:65,h:size}
+        const bar=cycleBar(label)
+        assert.equal(bar.x,label.x)
+        assert.ok(bar.h>=3 && bar.h<=6)
+        assert.ok(bar.y-bar.h/2>=size/2+4)
+        assert.equal(rateOpacity(bar,[label]),1)
+        const below={...bar,y:bar.y+bar.h}
+        assert.equal(rateOpacity(bar,[below]),0)
+        assert.equal(rateOpacity(label,[below]),1)
+    }
+})
+
+test('zoomed-out payouts remain readable and fit between nearby rates',()=>{
+    for(const scale of [1,.5,.33,.2,.01]){
+        const {size,travel}=payoutStyle(scale)
+        assert.ok(size>=13)
+        const box={x:0,y:0,w:48,h:size}
+        const neighbor={x:80,y:-10,w:50,h:11}
+        assert.equal(payoutY(box,travel,1,[neighbor]),-travel)
+    }
+    const box={x:0,y:0,w:48,h:13}
+    const above={x:0,y:-9,w:50,h:11}
+    const below={...above,y:21}
+    const start=payoutY(box,6,0,[above,below])
+    const end=payoutY(box,6,1,[above,below])
+    assert.ok(start>end && start<=below.y-14 && end>=above.y+14)
+})
+
+test('base payout times vary without changing base income per second',()=>{
+    assert.deepEqual(tiers.map(t=>t.seconds),[1,3,10,30,60,180,600,1200,3600])
+    assert.deepEqual(tiers.map((_,i)=>production(i,1).rate),[1,4,20,120,600,2500,12500,50000,240000])
+})
+
+test('a second Sun joins the first payout in 40 minutes, even across a reload',()=>{
+    const game=start()
+    game.money=quote(8,0,2)
+    assert.ok(buy(game,8,1))
+    advance(game,20*60)
+    assert.ok(buy(game,8,1))
+    assert.equal(game.elapsed[8],20*60)
+    const saved={game,version:saveVersion,savedAt:0}
+    const loaded=restore(saved,(40*60-1)*1000).game
+    assert.equal(loaded.elapsed[8],3599)
+    assert.equal(advance(loaded,1)[8],864_000_000+576_000_000)
+    assert.equal(advance(loaded,3600)[8],1_728_000_000)
+})
+
+test('value and speed milestones retain progress for the whole Sun cluster',()=>{
+    const game=start()
+    buy(game,8,1,true)
+    advance(game,1200)
+    buy(game,8,'next',true)
+    assert.equal(game.elapsed[8],1200)
+    buy(game,8,'next',true)
+    const period=production(8,game.counts[8]).period
+    assert.ok(period<3600)
+    assert.ok(Math.abs(game.elapsed[8]/period-1/3)<1e-10)
+    assert.equal(advance(game,period-game.elapsed[8]-1)[8],0)
+    assert.ok(advance(game,1)[8]>0)
+})
+
+test('v4 saves retain fractional Star progress across the new payout times',()=>{
+    const game=start()
+    game.counts[6]=2
+    game.elapsed[6]=5
+    game.unearned[6]=125_000/2
+    const loaded=restore({game,version:4,savedAt:0},100_000).game
+    assert.equal(loaded.elapsed[6],400)
+    assert.equal(advance(loaded,200)[6],11_250_000)
+})
+
+test('v5 saves move the hourly payout from Star to Sun without restarting either clock',()=>{
+    const game=start()
+    game.counts.fill(1)
+    game.elapsed[6]=1200
+    game.elapsed[7]=300
+    game.elapsed[8]=400
+    const loaded=restore({game,version:5,savedAt:0},0).game
+    assert.deepEqual(loaded.elapsed.slice(6),[200,600,1200])
+})
+
+test('Pentagon saves map to complete Hexagon rings without losing tier or cycle progress',()=>{
+    const old=[16,31,51,106,181,391,601,766,1051]
+    for(const [step,n] of old.entries()){
+        const game=start()
+        game.counts[3]=n
+        const target=tiers[3].targets[step]
+        const {each,period}=production(3,target)
+        game.elapsed[3]=period/2
+        game.unearned[3]=n*each/2
+        const loaded=restore({game,version:6},0).game
+        assert.equal(loaded.counts[3],target)
+        assert.equal(loaded.money,0)
+        assert.equal(loaded.elapsed[3],period/2)
+        assert.equal(advance(loaded,period/2)[3],Math.floor(target*each/2))
+    }
+    const game=start()
+    game.counts[3]=41
+    assert.equal(restore({game,version:6},0).game.counts[3],49)
 })

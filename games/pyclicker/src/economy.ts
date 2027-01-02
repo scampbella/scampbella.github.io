@@ -1,4 +1,4 @@
-import {crescentTargets,heartTargets,pentagonTargets,starTargets,sunTargets} from './silhouettes.ts'
+import {crescentTargets,heartTargets,hexagonTargets,starTargets,sunTargets} from './silhouettes.ts'
 
 // Complete rings, rows of alternating triangles and square grids all close
 // on square numbers. A diamond is a rotated grid with its own side lengths.
@@ -11,15 +11,15 @@ const diamondTargets=squares([4,6,8,11,15,21,25,29,32])
 // through 'doubles' milestones. After that they get larger value boosts
 // and steeper prices so their final tiers can compete with later shapes.
 export const tiers = [
-    {name:'Circle',   price:8,           value:1,         seconds:1,  targets:originalTargets, doubles:4, bonus:5.5,  growth:7.5},
-    {name:'Triangle', price:120,         value:12,        seconds:3,  targets:originalTargets, doubles:4, bonus:4.5,  growth:6.5},
-    {name:'Square',   price:1_200,       value:120,       seconds:6,  targets:originalTargets, doubles:4, bonus:3.5,  growth:5.7},
-    {name:'Pentagon', price:12_000,      value:840,       seconds:7,  targets:pentagonTargets, doubles:2, bonus:2.5,  growth:4.3},
-    {name:'Diamond',  price:90_000,      value:4_800,     seconds:8,  targets:diamondTargets,  doubles:0, bonus:2.1,  growth:3.6},
-    {name:'Heart',    price:600_000,     value:22_500,    seconds:9,  targets:heartTargets,    doubles:0, bonus:1.8,  growth:3.2},
-    {name:'Star',     price:4_000_000,   value:125_000,   seconds:10, targets:starTargets,     doubles:0, bonus:1.65, growth:2.9},
-    {name:'Crescent', price:24_000_000,  value:550_000,   seconds:11, targets:crescentTargets, doubles:0, bonus:1.45, growth:2.6},
-    {name:'Sun',      price:144_000_000, value:2_880_000, seconds:12, targets:sunTargets,      doubles:0, bonus:1.3,  growth:2.3}
+    {name:'Circle',   price:8,           value:1,           seconds:1,     targets:originalTargets, doubles:4, bonus:5.5,  growth:7.5},
+    {name:'Triangle', price:120,         value:12,          seconds:3,     targets:originalTargets, doubles:4, bonus:4.5,  growth:6.5},
+    {name:'Square',   price:1_200,       value:200,         seconds:10,    targets:originalTargets, doubles:4, bonus:3.5,  growth:5.7},
+    {name:'Hexagon',  price:12_000,      value:3_600,       seconds:30,    targets:hexagonTargets,  doubles:2, bonus:2.5,  growth:4.3},
+    {name:'Diamond',  price:90_000,      value:36_000,      seconds:60,    targets:diamondTargets,  doubles:0, bonus:2.1,  growth:3.6},
+    {name:'Heart',    price:600_000,     value:450_000,     seconds:3*60,  targets:heartTargets,    doubles:0, bonus:1.8,  growth:3.2},
+    {name:'Star',     price:4_000_000,   value:7_500_000,   seconds:10*60, targets:starTargets,     doubles:0, bonus:1.65, growth:2.9},
+    {name:'Crescent', price:24_000_000,  value:60_000_000,  seconds:20*60, targets:crescentTargets, doubles:0, bonus:1.45, growth:2.6},
+    {name:'Sun',      price:144_000_000, value:864_000_000, seconds:60*60, targets:sunTargets,      doubles:0, bonus:1.3,  growth:2.3}
 ]
 
 export function maxCount(i:number){return tiers[i].targets.at(-1)!}
@@ -36,12 +36,17 @@ export function start(saved?: Save) {
 }
 export type Game = ReturnType<typeof start>
 
+function cycleValue(i:number,step:number,base:number){
+    const {doubles,bonus}=tiers[i]
+    const early=Math.min(step,doubles)
+    return Math.round(base * 2 ** early * bonus ** (step-early))
+}
+
 // Multipliers are cumulative. Every other milestone also shortens the cycle.
 export function production(i: number, count: number) {
     const {targets,value,doubles,bonus}=tiers[i]
     const step = targets.filter(n => count >= n).length
-    const early = Math.min(step,doubles)
-    const each = Math.round(value * 2 ** early * bonus ** (step-early))
+    const each = cycleValue(i,step,value)
     const valueBonus = step<doubles ? 2 : bonus
     const period = tiers[i].seconds / 1.4 ** Math.floor(step / 2)
     const perShape = each / period
@@ -64,11 +69,35 @@ export function quote(i: number, count: number, quantity: number) {
     return price
 }
 
-// All older versions doubled value at every tier. Preserve ownership,
-// the earned color and the fraction of the payout still outstanding.
+// Versions 3–6 used pentagons in slot four. Map between complete rings
+// so the tier, partial cycle and progress toward the next tier survive.
+function convertPentagons(game:Game){
+    const n=game.counts[3]
+    if(!n) return
+    const old=[16,31,51,106,181,391,601,766,1051]
+    const step=old.filter(target=>n>=target).length
+    let count=maxCount(3)
+    if(step<old.length){
+        const previous=old[step-1] ?? 0
+        const progress=(n-previous)/(old[step]-previous)
+        const from=hexagonTargets[step-1] ?? 0
+        const to=hexagonTargets[step]
+        count=Math.min(to-1,from+Math.round(progress*(to-from)))
+    }
+    game.counts[3]=count
+    game.unearned[3]*=count/n
+}
+
+// Reconstruct the previous cycle before scaling its progress and unpaid
+// share. Versions 1–3 doubled at every milestone. Version 4 added bonuses.
 export function migrateSave(game:Game, version:number) {
+    if(version>=3 && version<=6) convertPentagons(game)
+    if(version>=6) return
     const originalValues=[1,12,120,210,336,504,720,1056,1500]
     const v3Values=[1,12,120,420,1200,3375,9400,25850,70800]
+    const oldSeconds=[1,3,6,7,8,9,10,11,12]
+    const v4Values=[1,12,120,840,4800,22500,125000,550000,2880000]
+    const v5Seconds=[1,3,10,30,60,180,3600,600,1200]
     const uncappedTargets=[10,25,50,100,200,400,600,800,1000]
     game.counts.forEach((n,i)=>{
         if(!n) return
@@ -80,14 +109,17 @@ export function migrateSave(game:Game, version:number) {
         for(let k=cap;k<n;k++) game.money+=Math.ceil(tiers[i].price*(1+k/12)**2.9)
         game.counts[i]=count
         const {period,each}=production(i,count)
-        const oldPeriod=tiers[i].seconds / 1.4 ** Math.floor(oldStep/2)
+        const previousSeconds=version===5 ? v5Seconds[i] : oldSeconds[i]
+        const oldPeriod=previousSeconds / 1.4 ** Math.floor(oldStep/2)
         const oldValue=version===3 ? v3Values[i] : originalValues[i]
+        const oldBase=version===5 ? tiers[i].value*previousSeconds/tiers[i].seconds : v4Values[i]
+        const oldEach=version>=4 ? cycleValue(i,oldStep,oldBase) : oldValue*2**oldStep
         game.elapsed[i]*=period/oldPeriod
-        game.unearned[i]*=count*each/(n*oldValue*2**oldStep)
+        game.unearned[i]*=count*each/(n*oldEach)
     })
 }
 
-export const saveVersion=4
+export const saveVersion=7
 type Snapshot = {game:Save, version?:number, maxCount?:number, savedAt?:number}
 
 export function restore(snapshot:Snapshot, now:number){
@@ -134,7 +166,7 @@ export function buy(game: Game, i: number, mode: Quantity, free = false) {
     const after = production(i,n+quantity)
     const fraction = game.elapsed[i] / before.period
     game.unearned[i] += fraction * ((n+quantity)*after.each - n*before.each)
-    game.elapsed[i] = fraction * after.period
+    if(after.period!==before.period) game.elapsed[i] = fraction * after.period
     return true
 }
 

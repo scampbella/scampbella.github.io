@@ -3,6 +3,78 @@ import {silhouette,silhouettePositions,sunPositions} from './silhouettes.ts'
 export const corner = 0.15 // fraction of a square's half-width
 export const defaultExponent = 0.5
 
+type GridItem={i:number,w:number,h:number,rise:number}
+export type Offsets=Record<number,{x:number,y:number}>
+
+// Store drags in cell units so an upgrade can grow the whole layout
+// without changing the relative arrangement or the order of the slots.
+export function boardGrid(items:GridItem[],width:number,height:number,maxZoom:number,offsets:Offsets){
+    const columns=1+Math.max(...items.map(g=>g.i%3))
+    const rows=1+Math.max(...items.map(g=>Math.floor(g.i/3)))
+    const side=Math.max(...items.map(g=>Math.max(g.w,g.h+2*g.rise)))
+    const gap=Math.min(80,width/(2*columns),height/(2*rows))
+    const cell=Math.min((width+gap)/columns,(height+gap)/rows)-gap
+    const zoom=Math.min(maxZoom,cell/side)
+    const pitch=side+gap/zoom
+    const positions=items.map(({i})=>({
+        x:(i%3-(columns-1)/2+(offsets[i]?.x??0))*pitch,
+        y:(Math.floor(i/3)-(rows-1)/2+(offsets[i]?.y??0))*pitch
+    }))
+    return {positions,pitch,zoom}
+}
+
+// Screen-space measurements keep the labels legible on both a fresh
+// board and a fully upgraded one, despite very different world scales.
+export function rateStyle(scale:number){
+    const size=Math.min(22,Math.max(11,14*scale**.36))
+    const gap=Math.min(24,Math.max(4,14*scale**.85))
+    return {size,offset:gap+size/2}
+}
+
+type Bounds={x:number,y:number,w:number,h:number}
+
+export function cycleBar(rate:Bounds){
+    const h=Math.round(rate.h*.28)
+    const w=Math.round(rate.h*4.5)
+    const gap=Math.max(4,rate.h*.35)
+    return {x:rate.x,y:rate.y+rate.h/2+gap+h/2,w,h}
+}
+
+export function payoutStyle(scale:number){
+    const size=Math.min(22,Math.max(13,17*scale**.36))
+    const gap=Math.min(9,Math.max(2,9*scale))
+    const travel=Math.min(24,Math.max(6,24*scale))
+    return {size,gap,travel}
+}
+
+// Shorten the upward motion when the previous row's rate is close.
+// With very little room, let the outlined payout sit over its own tiles.
+export function payoutY(box:Bounds,travel:number,age:number,rates:Bounds[]){
+    let end=box.y-travel, bottom=Infinity
+    for(const r of rates){
+        if(Math.abs(r.x-box.x)>=(r.w+box.w)/2+2) continue
+        const clearance=(r.h+box.h)/2+2
+        if(r.y<box.y+box.h/2) end=Math.max(end,r.y+clearance)
+        else bottom=Math.min(bottom,r.y-clearance)
+    }
+    if(end>bottom) return (end+bottom)/2
+    const start=Math.min(bottom,Math.max(box.y,end+4))
+    return start+(end-start)*age
+}
+
+// Fade only the labels that are about to run into other text or artwork.
+// Use static cluster bounds so a moving triangle cannot flicker a label.
+export function rateOpacity(label:Bounds, obstacles:Bounds[]){
+    let opacity=1
+    for(const other of obstacles){
+        if(other===label) continue
+        const dx=Math.abs(label.x-other.x)-(label.w+other.w)/2
+        const dy=Math.abs(label.y-other.y)-(label.h+other.h)/2
+        opacity=Math.min(opacity,Math.max(dx/8,dy/4))
+    }
+    return Math.max(0,opacity)
+}
+
 // Area at unit half-width. Equal $/s should occupy equal silhouette area
 // even though a triangle fills less of its bounding box than a square.
 const unitArea = [

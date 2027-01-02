@@ -1,8 +1,8 @@
 import { advance, buy, maxCount, restore, saveVersion, offer, production, quote, start, tapValue, tiers } from "./economy.js";
-import { controls, draw, layout, popup, setSizeExponent } from "./board.js";
+import { controls, draw, layout, offsets, popup, restoreOffsets, setArranging, setSizeExponent } from "./board.js";
 import { defaultExponent } from "./geometry.js";
 import { iconClip, silhouette } from "./silhouettes.js";
-import { finishes, shopFinish } from "./finishes.js";
+import { finishes } from "./finishes.js";
 // Keep the earlier demo collection separate from new games.
 const key = 'pyclicker.shapes.v2';
 const game = start();
@@ -22,17 +22,17 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let last = Date.now();
 function save() {
     try {
-        localStorage.setItem(key, JSON.stringify({ game, version: saveVersion, savedAt: last }));
+        localStorage.setItem(key, JSON.stringify({ game, offsets, version: saveVersion, savedAt: last }));
     }
     catch {
         status.textContent = 'Saving is unavailable in this browser.';
     }
 }
 const colorList = guide.querySelector('ol');
-finishes.forEach(({ name }, index) => {
+finishes.forEach(({ name, base }, index) => {
     const tier = index + 1;
     const item = document.createElement('li');
-    item.style.setProperty('--finish', shopFinish(tier));
+    item.style.setProperty('--finish', base);
     item.innerHTML = `<span>Tier ${tier}</span><i class="icon i0"></i>${name}`;
     colorList.append(item);
 });
@@ -42,6 +42,8 @@ const panels = [
     { panel: tools, button: wrench }
 ];
 function showPanel(active) {
+    if (active)
+        setArranging(false);
     if (!active && panels.every(({ panel }) => panel.hidden))
         return;
     const sidePanelOpen = !tools.hidden || !guide.hidden;
@@ -74,8 +76,10 @@ for (const { panel, button } of panels) {
     panel.querySelector('.close').onclick = dismiss;
 }
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !welcome.open)
+    if (e.key === 'Escape' && !welcome.open) {
+        setArranging(false);
         dismiss();
+    }
 });
 document.querySelector('#cash-form').onsubmit = e => {
     e.preventDefault();
@@ -99,6 +103,7 @@ document.querySelector('#reset').onclick = () => {
         return;
     last = Date.now();
     Object.assign(game, start());
+    restoreOffsets();
     free.checked = false;
     save();
     location.reload();
@@ -107,6 +112,14 @@ const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFra
 const regular = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 function money(n) {
     return '$' + (n >= 100000 ? compact : regular).format(n);
+}
+function duration(seconds) {
+    if (seconds < 60)
+        return regular.format(seconds) + 's';
+    if (seconds === 3600)
+        return '1h';
+    const whole = Math.ceil(seconds);
+    return Math.floor(whole / 60) + 'm' + (whole % 60 ? ' ' + whole % 60 + 's' : '');
 }
 function showOffline(seconds) {
     // Short absences still pay, without interrupting a quick tab switch.
@@ -125,6 +138,7 @@ try {
     if (saved) {
         const result = restore(saved, last);
         Object.assign(game, result.game);
+        restoreOffsets(saved.offsets);
         save();
         showOffline(result.seconds);
     }
@@ -154,7 +168,9 @@ const rows = tiers.map(({ name }, i) => {
     if (i >= 3) {
         const icon = row.querySelector('.icon');
         icon.style.clipPath = iconClip(i);
-        icon.style.width = Math.min(18, 18 / silhouette(i).aspect) + 'px';
+        const aspect = silhouette(i).aspect;
+        icon.style.width = Math.min(18, 18 / aspect) + 'px';
+        icon.style.height = Math.min(18, 18 * aspect) + 'px';
     }
     document.querySelector('#items').append(row);
     const button = row.querySelector('button');
@@ -175,12 +191,12 @@ function update() {
         const n = game.counts[i];
         const { tier, each, rate, period, next, valueBonus, speedBonus } = production(i, n);
         total += rate;
-        row.style.setProperty('--finish', shopFinish(tier));
+        row.style.setProperty('--finish', finishes[tier - 1].base);
         const tierLabel = row.querySelector('.tier');
         tierLabel.textContent = 'Tier ' + tier;
         tierLabel.setAttribute('aria-description', finishes[tier - 1].name);
         row.querySelector('.count').textContent = '×' + regular.format(n);
-        row.querySelector('.stats').textContent = money(each) + ' each / ' + regular.format(period) + 's';
+        row.querySelector('.stats').textContent = money(each) + ' each / ' + duration(period);
         row.querySelector('.bonus').textContent = next ? 'Next · ' + valueBonus + '× value' + (speedBonus ? ' · 1.4× speed' : '') : 'All milestones reached';
         row.querySelector('.progress').textContent = regular.format(n) + ' / ' + regular.format(next ?? maxCount(i));
         row.querySelector('.track div').style.width = (next ? n / next * 100 : 100) + '%';
@@ -215,17 +231,17 @@ function tick() {
         showOffline(seconds);
     else
         payouts.forEach((amount, i) => { if (amount)
-            popup('+' + money(amount), i); });
+            popup(amount, i); });
     if (payouts.some(Boolean))
         balance();
 }
 controls(game, (i, p) => {
     const value = tapValue(game, i);
     game.money += value;
-    popup('+' + money(value), i, p);
+    popup(value, i, p);
     balance();
     save();
-}, dismiss);
+}, dismiss, save);
 function frame() {
     if (!document.hidden) {
         tick();
