@@ -1,14 +1,13 @@
-import { milestones, production } from "./economy.js";
+import { production, tiers } from "./economy.js";
 import { clusterGeometry, corner, defaultExponent, motion } from "./geometry.js";
+import { silhouette } from "./silhouettes.js";
 import { finishes } from "./finishes.js";
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const main = document.querySelector('main');
-const shop = document.querySelector('#shop');
 const tools = document.querySelector('#tools');
 const guide = document.querySelector('#tier-guide');
 const clickIncome = document.querySelector('#click-income');
-const openShop = document.querySelector('#open-shop');
 const balance = document.querySelector('#balance');
 const zoomOut = document.querySelector('#minus');
 const zoomIn = document.querySelector('#plus');
@@ -37,31 +36,48 @@ function cluster(i, n) {
 }
 export function layout(game, change = 'view') {
     groups = game.counts.flatMap((n, i) => n ? [cluster(i, n)] : []);
-    const top = balance.getBoundingClientRect().bottom + 62;
-    const bottom = (shop.hidden ? openShop : shop).offsetTop - 54;
-    const available = !tools.hidden ? tools.offsetLeft : !guide.hidden ? guide.offsetLeft : main.clientWidth;
-    const gap = Math.min(175, available * .11);
-    const gaps = (groups.length - 1) * gap;
-    const width = groups.reduce((sum, g) => sum + g.w, 0);
-    const height = Math.max(...groups.map(g => g.h));
-    // Leave room for the first milestone while shopping. Show the full
-    // silhouette when a milestone lands, respecting manual pan and zoom.
-    const first = milestones[0];
-    const framing = groups.map(g => !shop.hidden && g.points.length < first ? cluster(g.i, first) : g);
-    const frameWidth = framing.reduce((sum, g) => sum + g.w, 0);
-    const frameHeight = Math.max(...framing.map(g => g.h));
-    camera.fit = Math.max(.0001, Math.min(startingZoom, (available * .88 - gaps) / frameWidth, Math.max(85, bottom - top) / frameHeight));
-    if (change === 'unlock' || (camera.auto && change === 'view'))
-        fit();
-    const z = camera.zoom;
-    const middle = (top + bottom) / 2;
-    const slack = Math.max(0, (bottom - top - height * z) / 2);
-    const y = Math.max(middle - slack, Math.min(main.clientHeight / 2, middle + slack));
-    center = { x: available / 2, y };
-    let x = -(width + gaps / camera.fit) / 2;
+    const panel = [tools, guide].find(el => !el.hidden);
+    const available = Math.max(1, panel ? panel.offsetLeft : main.clientWidth);
+    balance.style.left = available / 2 + 'px';
+    // Each shape keeps its shop cell even when earlier shapes are skipped.
+    const columns = 1 + Math.max(...groups.map(g => g.i % 3));
+    const rows = 1 + Math.max(...groups.map(g => Math.floor(g.i / 3)));
+    const top = balance.getBoundingClientRect().bottom + (rows > 1 ? 45 : 62);
+    // The shop floats above the board and never changes its viewport.
+    const bottom = main.clientHeight - 112;
+    const gapX = Math.min(175, available * .1);
+    const gapY = rows === 3 ? 72 : 90;
+    const widths = Array(columns).fill(0);
+    const heights = Array(rows).fill(0);
     for (const g of groups) {
-        g.x = x + g.w / 2;
-        x += g.w + gap / camera.fit;
+        const col = g.i % 3, row = Math.floor(g.i / 3);
+        widths[col] = Math.max(widths[col], g.w);
+        heights[row] = Math.max(heights[row], g.h);
+    }
+    const sum = (values) => values.reduce((a, b) => a + b, 0);
+    const minWidth = Math.min(100, available * .23);
+    const roomX = available * .91 - gapX * (columns - 1);
+    const roomY = Math.max(60, bottom - top - gapY * (rows - 1));
+    // Leave space for labels even if one column earns very little.
+    let fitWidth = roomX / sum(widths);
+    for (let k = 0; k < columns; k++) {
+        const large = widths.filter(w => w * fitWidth > minWidth);
+        if (!large.length)
+            break;
+        fitWidth = (roomX - (columns - large.length) * minWidth) / sum(large);
+    }
+    camera.fit = Math.min(startingZoom, fitWidth, roomY / sum(heights));
+    if (change === 'unlock' || camera.auto)
+        fit();
+    const z = camera.fit;
+    const cellWidths = widths.map(w => Math.max(w * z, minWidth));
+    const totalWidth = sum(cellWidths) + gapX * (columns - 1);
+    const totalHeight = sum(heights) * z + gapY * (rows - 1);
+    center = { x: available / 2, y: Math.min((top + bottom) / 2, Math.max(main.clientHeight / 2, top + totalHeight / 2)) };
+    for (const g of groups) {
+        const col = g.i % 3, row = Math.floor(g.i / 3);
+        g.x = (sum(cellWidths.slice(0, col)) + cellWidths[col] / 2 + gapX * col - totalWidth / 2) / z;
+        g.y = sum(heights.slice(0, row)) + heights[row] / 2 + (gapY * row - totalHeight / 2) / z;
     }
     updateZoomControls();
 }
@@ -97,6 +113,7 @@ function zoom(mult, at) {
 function hit(p) {
     if (!clickIncome.checked)
         return;
+    const ratio = ctx.getTransform().a;
     const { x, y } = world(p);
     const tolerance = 3 / camera.zoom;
     return groups.find(g => {
@@ -111,7 +128,11 @@ function hit(p) {
                 const localY = q.inverted ? -dy : dy;
                 return localY <= 1 && 2 * dx <= 1 + localY + .1;
             }
-            return dx <= 1 && Math.abs(dy) <= 1;
+            if (dx > 1 || Math.abs(dy) > 1)
+                return false;
+            if (g.i === 2)
+                return true;
+            return ctx.isPointInPath(outlines[g.i].outer, ratio * (x - g.x - q.x) / g.half.x, ratio * (y - g.y - q.y) / g.half.y);
         });
     });
 }
@@ -121,7 +142,7 @@ export function controls(game, tap, dismiss) {
     clickIncome.onchange = () => {
         canvas.style.cursor = 'grab';
         canvas.setAttribute('aria-label', defaultLabel + (clickIncome.checked
-            ? ' Click a shape or press 1, 2 or 3 for extra income.' : ''));
+            ? ' Click a shape or press 1 through 9 for extra income.' : ''));
     };
     function resize() {
         const ratio = Math.min(2, devicePixelRatio);
@@ -197,13 +218,17 @@ export function controls(game, tap, dismiss) {
     document.addEventListener('keydown', e => {
         if (!clickIncome.checked || e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || e.repeat)
             return;
-        const g = groups[Number(e.key) - 1];
+        if (e.target instanceof Element && e.target.closest('dialog'))
+            return;
+        const g = groups.find(g => g.i === Number(e.key) - 1);
         if (g)
             tap(g.i, g);
     });
 }
 export function popup(text, i, p) {
-    const g = groups[i];
+    const g = groups.find(g => g.i === i);
+    if (!g)
+        return;
     if (!p) {
         const old = effects.findIndex(effect => effect.group === i);
         if (old >= 0)
@@ -239,19 +264,29 @@ function outline(i, inset) {
         path.lineTo(-1 + 2 * inset, r);
         path.closePath();
     }
-    else
+    else if (i === 2)
         path.roundRect(-r, -r, 2 * r, 2 * r, corner * r);
+    else {
+        const points = silhouette(i).points;
+        for (const { x, y } of points)
+            path.lineTo(x * r, y * r);
+        path.closePath();
+    }
     return path;
 }
-const outlines = [0, 1, 2].map(i => ({
+const outlines = tiers.map((_, i) => ({
     outer: outline(i, 0), rim: outline(i, .025), groove: outline(i, .105), face: outline(i, .134)
 }));
-function shape(g, phase, movement, index, radius, shine) {
+const twinkle = new Path2D('M0 -.45 Q.04 -.05 .43 0 Q.04 .05 0 .45 Q-.04 .05 -.43 0 Q-.04 -.05 0 -.45Z');
+const pentagonCenter = 2 / (1 + Math.cos(Math.PI / 5)) - 1;
+function shape(ctx, g, phase, movement, index, radius, shine) {
     const { i, paint: { base, mark, metal } } = g;
     const { outer, rim, groove, face } = outlines[i];
     if (i === 2)
         ctx.scale(movement.width, 1);
     if (metal) {
+        if (i === 7)
+            ctx.clip(outer);
         const inverted = g.points[index].inverted;
         // Use a single dark lip at smaller sizes, then show the full bevel.
         const detailed = radius >= 12;
@@ -300,7 +335,7 @@ function shape(g, phase, movement, index, radius, shine) {
         ctx.lineTo(.28, .12);
         ctx.stroke();
     }
-    else {
+    else if (i === 2) {
         ctx.lineWidth = .06;
         ctx.globalAlpha = .33;
         ctx.strokeRect(-.5, -.5, 1, 1);
@@ -310,7 +345,61 @@ function shape(g, phase, movement, index, radius, shine) {
         ctx.setLineDash([phase * 4, 4]);
         ctx.stroke();
     }
+    else if (i === 3) {
+        ctx.scale(.5, .5);
+        ctx.translate(0, pentagonCenter);
+        ctx.lineWidth = .14;
+        ctx.stroke(outer);
+    }
+    else if (i === 4) {
+        ctx.beginPath();
+        ctx.moveTo(-.62, 0);
+        ctx.lineTo(0, -.62);
+        ctx.lineTo(.62, 0);
+        ctx.lineTo(0, .62);
+        ctx.closePath();
+        ctx.lineWidth = .055;
+        ctx.stroke();
+    }
+    else if (i === 5) {
+        ctx.beginPath();
+        ctx.moveTo(-.62, -.08);
+        ctx.lineTo(-.27, -.08);
+        ctx.lineTo(-.09, -.39);
+        ctx.lineTo(.1, .22);
+        ctx.lineTo(.28, -.08);
+        ctx.lineTo(.62, -.08);
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+    }
+    else if (i === 6) {
+        ctx.translate(0, .08);
+        ctx.fillStyle = mark;
+        ctx.fill(twinkle);
+    }
+    else if (i === 7) {
+        ctx.beginPath();
+        ctx.arc(.4, 0, .87, Math.PI - .62, Math.PI + .62);
+        ctx.stroke();
+    }
+    else {
+        ctx.beginPath();
+        ctx.arc(0, 0, .4, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, .085, 0, 2 * Math.PI);
+        ctx.fillStyle = mark;
+        ctx.fill();
+    }
 }
+// Small repeated tiles share a drawing for the current frame. Keep the
+// large vector versions, individual circle spins and flipped triangles live.
+const glints = 4;
+const tiles = Array.from({ length: glints * 2 }, () => {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 64;
+    return tile.getContext('2d');
+});
 export function draw(game, money, reduced) {
     const { x, y, zoom: z } = camera;
     const ox = center.x + x, oy = center.y + y;
@@ -332,29 +421,65 @@ export function draw(game, money, reduced) {
     ctx.textAlign = 'center';
     const time = performance.now();
     for (const g of groups) {
-        const phase = reduced ? (g.i === 1 ? .25 : .5) : game.elapsed[g.i] / g.period;
+        const still = reduced || g.i >= 3;
+        const phase = still ? (g.i === 1 ? .25 : .5) : game.elapsed[g.i] / g.period;
         const movement = motion(phase);
         const rx = g.half.x * z, ry = g.half.y * z;
         const cx = ox + g.x * z, cy = oy + (g.y - g.rise * movement.lift) * z;
-        // A slow diagonal reflection travels across the whole cluster,
-        // independent of the much faster production animations.
-        const sweep = reduced ? -.16 : ((time / 5100 + g.i * .27) % 1) * 2 - .8;
-        g.points.forEach((p, k) => {
-            const px = cx + p.x * z, py = cy + p.y * z;
-            if (px < -rx || py < -ry || px > w + rx || py > h + ry)
-                return;
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.scale(rx, p.inverted ? -ry : ry);
-            const band = g.paint.metal ? Math.max(0, 1 - Math.abs(.68 * p.x / g.w + .32 * p.y / g.h - sweep) * 9) : 0;
-            shape(g, phase, movement, k, rx, .65 * band * band);
-            ctx.restore();
-        });
-        if (g.w * z > 50 || z >= camera.fit || groups.length === 1) {
+        if (z >= camera.fit * .86 || groups.length === 1) {
             ctx.font = '14px Mono, monospace';
             ctx.fillStyle = '#363636';
             ctx.fillText(money(g.rate) + '/s', cx, oy + (g.y + g.h / 2) * z + 28);
         }
+        // Once individual tiles are narrower than one pixel, drawing
+        // them separately can erase a whole cluster through undersampling.
+        if (rx < .5 && g.points.length >= 9) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(g.w * z / 2, g.h * z / 2);
+            ctx.fillStyle = g.paint.base;
+            ctx.fill(outlines[g.i].outer);
+            ctx.restore();
+            continue;
+        }
+        // A slow diagonal reflection travels across the whole cluster,
+        // independent of the much faster production animations.
+        const sweep = still ? -.16 : ((time / 5100 + g.i * .27) % 1) * 2 - .8;
+        const repeat = rx < (g.i < 2 ? 2 : 10) && g.points.length >= 196;
+        if (repeat) {
+            // The only mirrored tiles are the downward-facing triangles.
+            const variants = g.i === 1 ? 2 : 1;
+            for (let v = 0; v < variants; v++) {
+                const index = v ? g.points.findIndex(p => p.inverted) : 0;
+                for (let j = 0; j < (g.paint.metal ? glints : 1); j++) {
+                    const tile = tiles[v * glints + j];
+                    tile.clearRect(0, 0, 64, 64);
+                    tile.save();
+                    tile.setTransform(25, 0, 0, v ? -25 : 25, 32, 32);
+                    shape(tile, g, phase, movement, index, rx, .65 * j / (glints - 1));
+                    tile.restore();
+                }
+            }
+            ctx.imageSmoothingQuality = 'medium';
+        }
+        g.points.forEach((p, k) => {
+            const px = cx + p.x * z, py = cy + p.y * z;
+            if (px < -rx || py < -ry || px > w + rx || py > h + ry)
+                return;
+            const band = g.paint.metal ? Math.max(0, 1 - Math.abs(.68 * p.x / g.w + .32 * p.y / g.h - sweep) * 9) : 0;
+            if (repeat) {
+                const tile = tiles[(p.inverted ? glints : 0) + Math.round(band * band * (glints - 1))];
+                const dx = rx * 32 / 25, dy = ry * 32 / 25;
+                ctx.drawImage(tile.canvas, px - dx, py - dy, 2 * dx, 2 * dy);
+            }
+            else {
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.scale(rx, p.inverted ? -ry : ry);
+                shape(ctx, g, phase, movement, k, rx, .65 * band * band);
+                ctx.restore();
+            }
+        });
     }
     for (let j = effects.length - 1; j >= 0; j--) {
         const p = effects[j];
@@ -363,13 +488,13 @@ export function draw(game, money, reduced) {
             effects.splice(j, 1);
             continue;
         }
-        if (reduced)
+        if (reduced || (z < camera.fit * .86 && groups.length > 1))
             continue;
         ctx.globalAlpha = Math.min(1, (1 - age) * 2);
         ctx.font = '650 17px Geist, sans-serif';
         ctx.strokeStyle = '#fcfcfb';
         ctx.lineWidth = 4;
-        const group = p.group === undefined ? null : groups[p.group];
+        const group = p.group === undefined ? null : groups.find(g => g.i === p.group);
         const px = ox + (group?.x ?? p.x) * z;
         const py = oy + (group ? group.y - group.h / 2 - group.rise : p.y) * z - 10 - age * 28;
         ctx.strokeText(p.text, px, py);

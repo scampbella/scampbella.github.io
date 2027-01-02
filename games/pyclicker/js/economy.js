@@ -1,24 +1,51 @@
+import { crescentTargets, heartTargets, pentagonTargets, starTargets, sunTargets } from "./silhouettes.js";
+// Complete rings, rows of alternating triangles and square grids all close
+// on square numbers. A diamond is a rotated grid with its own side lengths.
+const squares = (sides) => sides.map(side => side ** 2);
+const originalTargets = squares([3, 5, 7, 10, 14, 20, 24, 28, 32]);
+const diamondTargets = squares([4, 6, 8, 11, 15, 21, 25, 29, 32]);
+// The first purchase and every repeat follow one continuous price curve.
+// The opening shapes keep their original doubling bonuses and cost curve
+// through 'doubles' milestones. After that they get larger value boosts
+// and steeper prices so their final tiers can compete with later shapes.
 export const tiers = [
-    { name: 'Circle', price: 8, value: 1, seconds: 1 },
-    { name: 'Triangle', price: 120, value: 12, seconds: 3 },
-    { name: 'Square', price: 1200, value: 120, seconds: 6 }
+    { name: 'Circle', price: 8, value: 1, seconds: 1, targets: originalTargets, doubles: 4, bonus: 5.5, growth: 7.5 },
+    { name: 'Triangle', price: 120, value: 12, seconds: 3, targets: originalTargets, doubles: 4, bonus: 4.5, growth: 6.5 },
+    { name: 'Square', price: 1_200, value: 120, seconds: 6, targets: originalTargets, doubles: 4, bonus: 3.5, growth: 5.7 },
+    { name: 'Pentagon', price: 12_000, value: 840, seconds: 7, targets: pentagonTargets, doubles: 2, bonus: 2.5, growth: 4.3 },
+    { name: 'Diamond', price: 90_000, value: 4_800, seconds: 8, targets: diamondTargets, doubles: 0, bonus: 2.1, growth: 3.6 },
+    { name: 'Heart', price: 600_000, value: 22_500, seconds: 9, targets: heartTargets, doubles: 0, bonus: 1.8, growth: 3.2 },
+    { name: 'Star', price: 4_000_000, value: 125_000, seconds: 10, targets: starTargets, doubles: 0, bonus: 1.65, growth: 2.9 },
+    { name: 'Crescent', price: 24_000_000, value: 550_000, seconds: 11, targets: crescentTargets, doubles: 0, bonus: 1.45, growth: 2.6 },
+    { name: 'Sun', price: 144_000_000, value: 2_880_000, seconds: 12, targets: sunTargets, doubles: 0, bonus: 1.3, growth: 2.3 }
 ];
-export function start() {
-    return { money: 0, counts: [1, 0, 0], elapsed: [0, 0, 0], unearned: [0, 0, 0] };
+export function maxCount(i) { return tiers[i].targets.at(-1); }
+export function start(saved) {
+    return {
+        money: saved?.money ?? 0,
+        counts: tiers.map((_, i) => saved?.counts[i] ?? (i === 0 ? 1 : 0)),
+        elapsed: tiers.map((_, i) => saved?.elapsed[i] ?? 0),
+        unearned: tiers.map((_, i) => saved?.unearned[i] ?? 0)
+    };
 }
-// A side of s fits s² tiles in both the triangle and square, or a full disk.
-export const milestones = [3, 5, 7, 10, 14, 20, 24, 28, 32].map(side => side ** 2);
-export const maxCount = milestones.at(-1);
 // Multipliers are cumulative. Every other milestone also shortens the cycle.
 export function production(i, count) {
-    const step = milestones.filter(n => count >= n).length;
-    const each = tiers[i].value * 2 ** step;
+    const { targets, value, doubles, bonus } = tiers[i];
+    const step = targets.filter(n => count >= n).length;
+    const early = Math.min(step, doubles);
+    const each = Math.round(value * 2 ** early * bonus ** (step - early));
+    const valueBonus = step < doubles ? 2 : bonus;
     const period = tiers[i].seconds / 1.4 ** Math.floor(step / 2);
     const perShape = each / period;
-    return { tier: step + 1, each, period, perShape, rate: count * perShape, next: milestones[step], speedBonus: step % 2 === 1 };
+    return { tier: step + 1, each, period, perShape, rate: count * perShape, next: targets[step], valueBonus, speedBonus: step % 2 === 1 };
 }
 function unitPrice(i, owned) {
-    return Math.ceil(tiers[i].price * (1 + owned / 12) ** 2.9);
+    const { price, targets, doubles, growth } = tiers[i];
+    const pivot = targets[doubles - 1] ?? 0;
+    if (owned <= pivot)
+        return Math.ceil(price * (1 + owned / 12) ** 2.9);
+    const base = price * (1 + pivot / 12) ** 2.9;
+    return Math.ceil(base * ((12 + owned) / (12 + pivot)) ** growth);
 }
 export function quote(i, count, quantity) {
     let price = 0;
@@ -26,36 +53,51 @@ export function quote(i, count, quantity) {
         price += unitPrice(i, count + k);
     return price;
 }
-// The original saves allowed purchases past the last bonus at 1,000.
-export function migrateUncappedSave(game) {
-    const oldTargets = [10, 25, 50, 100, 200, 400, 600, 800, 1000];
+// All older versions doubled value at every tier. Preserve ownership,
+// the earned color and the fraction of the payout still outstanding.
+export function migrateSave(game, version) {
+    const originalValues = [1, 12, 120, 210, 336, 504, 720, 1056, 1500];
+    const v3Values = [1, 12, 120, 420, 1200, 3375, 9400, 25850, 70800];
+    const uncappedTargets = [10, 25, 50, 100, 200, 400, 600, 800, 1000];
     game.counts.forEach((n, i) => {
         if (!n)
             return;
-        const oldStep = oldTargets.filter(target => n >= target).length;
-        const count = n >= oldTargets.at(-1) ? maxCount : n;
-        if (n > maxCount)
-            game.money += quote(i, maxCount, n - maxCount);
+        const targets = version === 1 ? uncappedTargets : version === 2 ? originalTargets : tiers[i].targets;
+        const oldStep = targets.filter(target => n >= target).length;
+        const cap = maxCount(i);
+        const count = Math.min(cap, Math.max(n, tiers[i].targets[oldStep - 1] ?? 0));
+        // Only the original three-shape game allowed purchases past gold.
+        for (let k = cap; k < n; k++)
+            game.money += Math.ceil(tiers[i].price * (1 + k / 12) ** 2.9);
         game.counts[i] = count;
-        // Carry over the fraction of the current cycle, including partial purchases.
         const { period, each } = production(i, count);
         const oldPeriod = tiers[i].seconds / 1.4 ** Math.floor(oldStep / 2);
+        const oldValue = version === 3 ? v3Values[i] : originalValues[i];
         game.elapsed[i] *= period / oldPeriod;
-        game.unearned[i] *= count * each / (n * tiers[i].value * 2 ** oldStep);
+        game.unearned[i] *= count * each / (n * oldValue * 2 ** oldStep);
     });
+}
+export const saveVersion = 4;
+export function restore(snapshot, now) {
+    const game = start(snapshot.game);
+    const version = snapshot.version ?? (snapshot.maxCount === undefined ? 1 : 2);
+    if (version < saveVersion)
+        migrateSave(game, version);
+    const seconds = snapshot.savedAt === undefined ? 0 : Math.max(0, now - snapshot.savedAt) / 1000;
+    const earned = advance(game, seconds).reduce((sum, n) => sum + n, 0);
+    return { game, seconds, earned };
 }
 // Use the same rounded prices for the live shop preview and the purchase.
 export function offer(game, i, mode, free = false) {
     const n = game.counts[i];
-    const remaining = Math.max(0, maxCount - n);
-    const locked = i > 0 && !game.counts[i - 1];
-    const next = milestones.find(target => target > n);
+    const remaining = Math.max(0, maxCount(i) - n);
+    const next = tiers[i].targets.find(target => target > n);
     let quantity = 0;
     let price = 0;
     if (mode === 'max') {
-        if (free && !locked)
+        if (free)
             quantity = remaining;
-        else if (!locked && Number.isFinite(game.money)) {
+        else if (Number.isFinite(game.money)) {
             while (quantity < remaining) {
                 const cost = unitPrice(i, n + quantity);
                 if (price + cost > game.money)
@@ -70,7 +112,7 @@ export function offer(game, i, mode, free = false) {
         if (!free)
             price = quote(i, n, quantity);
     }
-    return { quantity, price, locked, next, canBuy: !locked && quantity > 0 && price <= game.money };
+    return { quantity, price, next, canBuy: quantity > 0 && price <= game.money };
 }
 export function buy(game, i, mode, free = false) {
     const { quantity, price, canBuy } = offer(game, i, mode, free);

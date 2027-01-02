@@ -1,6 +1,7 @@
-import {advance,buy,maxCount,migrateUncappedSave,milestones,offer,production,quote,start,tapValue,tiers,type Quantity} from './economy.ts'
+import {advance,buy,maxCount,restore,saveVersion,offer,production,quote,start,tapValue,tiers,type Quantity} from './economy.ts'
 import {controls,draw,layout,popup,setSizeExponent} from './board.ts'
 import {defaultExponent} from './geometry.ts'
+import {iconClip,silhouette} from './silhouettes.ts'
 import {finishes,shopFinish} from './finishes.ts'
 
 // Keep the earlier demo collection separate from new games.
@@ -16,16 +17,12 @@ const closeGuide=document.querySelector<HTMLButtonElement>('#close-guide')!
 const free=document.querySelector<HTMLInputElement>('#free')!
 const amount=document.querySelector<HTMLInputElement>('#amount')!
 const status=document.querySelector('#status')!
+const welcome=document.querySelector<HTMLDialogElement>('#welcome')!
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-try {
-    const saved=JSON.parse(localStorage.getItem(key)??'null')
-    if(saved){
-        Object.assign(game,saved.game)
-        if(saved.maxCount===undefined) migrateUncappedSave(game)
-    }
-} catch { status.textContent='Could not load the local save.' }
+// Timestamp the last cycle calculation, even if the save itself is later.
+let last=Date.now()
 function save(){
-    try { localStorage.setItem(key,JSON.stringify({game,maxCount})) }
+    try { localStorage.setItem(key,JSON.stringify({game,version:saveVersion,savedAt:last})) }
     catch { status.textContent='Saving is unavailable in this browser.' }
 }
 
@@ -44,6 +41,7 @@ const panels=[
 ]
 function showPanel(active?:HTMLElement){
     if(!active && panels.every(({panel})=>panel.hidden)) return
+    const sidePanelOpen=!tools.hidden || !guide.hidden
     openShop.hidden=active===shop
     for(const {panel,button} of panels){
         const restoreFocus=!active && panel.contains(document.activeElement)
@@ -58,7 +56,7 @@ function showPanel(active?:HTMLElement){
         amount.value=String(game.money)
         amount.select()
     } else if(active===guide) closeGuide.focus()
-    layout(game)
+    if(sidePanelOpen || active===tools || active===guide) layout(game)
 }
 function dismiss(){
     showPanel()
@@ -68,7 +66,7 @@ for(const {panel,button} of panels){
     panel.querySelector<HTMLButtonElement>('.close')!.onclick=dismiss
 }
 document.addEventListener('keydown',e=>{
-    if(e.key==='Escape') dismiss()
+    if(e.key==='Escape' && !welcome.open) dismiss()
 })
 document.querySelector<HTMLFormElement>('#cash-form')!.onsubmit=e=>{
     e.preventDefault()
@@ -89,6 +87,7 @@ exponent.oninput=()=>{
 }
 document.querySelector<HTMLButtonElement>('#reset')!.onclick=()=>{
     if(!confirm('Reset cash and all upgrades? You will start again with one circle.')) return
+    last=Date.now()
     Object.assign(game,start())
     free.checked=false
     save()
@@ -100,6 +99,26 @@ const regular=new Intl.NumberFormat('en-US',{maximumFractionDigits:2})
 function money(n:number){
     return '$'+(n>=100000?compact:regular).format(n)
 }
+function showOffline(seconds:number){
+    // Short absences still pay, without interrupting a quick tab switch.
+    if(seconds<60) return
+    const days=Math.floor(seconds/86400)
+    const hours=Math.floor(seconds/3600)%24
+    const minutes=Math.floor(seconds/60)%60
+    const duration=[days && days+'d',hours && hours+'h',minutes && minutes+'m'].filter(Boolean).join(' ')
+    document.querySelector('#away-time')!.textContent='You were away for '+duration
+    if(!welcome.open) welcome.showModal()
+}
+try {
+    const saved=JSON.parse(localStorage.getItem(key)??'null')
+    if(saved){
+        const result=restore(saved,last)
+        Object.assign(game,result.game)
+        save()
+        showOffline(result.seconds)
+    }
+} catch { status.textContent='Could not load the local save.' }
+
 let mode:Quantity=1
 const buttons=document.querySelectorAll<HTMLButtonElement>('#bulk button')
 buttons.forEach(b=>b.onclick=()=>{
@@ -119,6 +138,11 @@ const rows=tiers.map(({name},i)=>{
         <span class="progress"></span>
       </div>
       <div class="bonus"></div>`
+    if(i>=3){
+        const icon=row.querySelector<HTMLElement>('.icon')!
+        icon.style.clipPath=iconClip(i)
+        icon.style.width=Math.min(18,18/silhouette(i).aspect)+'px'
+    }
     document.querySelector('#items')!.append(row)
     const button=row.querySelector('button')!
     button.onclick=()=>{
@@ -126,8 +150,7 @@ const rows=tiers.map(({name},i)=>{
         const unlock=!game.counts[i]
         if(!buy(game,i,mode,free.checked)) return
         update()
-        const complete=milestones.includes(game.counts[i])
-        layout(game,unlock ? 'unlock' : complete ? 'view' : 'purchase')
+        layout(game,unlock ? 'unlock' : 'view')
         save()
     }
     return {row,button}
@@ -136,7 +159,7 @@ function update(){
     let total=0
     rows.forEach(({row},i)=>{
         const n=game.counts[i]
-        const {tier,each,rate,period,next,speedBonus}=production(i,n)
+        const {tier,each,rate,period,next,valueBonus,speedBonus}=production(i,n)
         total+=rate
         row.style.setProperty('--finish',shopFinish(tier))
         const tierLabel=row.querySelector<HTMLElement>('.tier')!
@@ -144,8 +167,8 @@ function update(){
         tierLabel.setAttribute('aria-description',finishes[tier-1].name)
         row.querySelector('.count')!.textContent='×'+regular.format(n)
         row.querySelector('.stats')!.textContent=money(each)+' each / '+regular.format(period)+'s'
-        row.querySelector('.bonus')!.textContent=next?(speedBonus?'Next · 2× value · 1.4× speed':'Next · 2× value'):'All milestones reached'
-        row.querySelector('.progress')!.textContent=regular.format(n)+' / '+regular.format(next??maxCount)
+        row.querySelector('.bonus')!.textContent=next ? 'Next · '+valueBonus+'× value'+(speedBonus?' · 1.4× speed':'') : 'All milestones reached'
+        row.querySelector('.progress')!.textContent=regular.format(n)+' / '+regular.format(next??maxCount(i))
         row.querySelector<HTMLElement>('.track div')!.style.width=(next?n/next*100:100)+'%'
     })
     document.querySelector('#income')!.textContent='+'+money(total)+' / sec'
@@ -156,13 +179,10 @@ function balance(){
     if(shop.hidden) return
     rows.forEach(({button},i)=>{
         const n=game.counts[i]
-        const {quantity,price,locked,next,canBuy}=offer(game,i,mode,free.checked)
+        const {quantity,price,next,canBuy}=offer(game,i,mode,free.checked)
         const complete=!next
         const cost=!complete && mode==='max' && !quantity ? quote(i,n,1) : price
-        let label=(n?'Buy ':'Unlock ')+regular.format(quantity)
-        if(locked) label='Get '+tiers[i-1].name
-        else if(complete) label='Maxed out'
-        else if(!quantity) label=n?'Buy 1':'Unlock 1'
+        const label=complete?'Maxed out':(n?'Buy ':'Unlock ')+regular.format(quantity || 1)
         const total=complete?'':free.checked?'Free':money(cost)
         button.disabled=!canBuy
         button.children[0].textContent=label
@@ -171,12 +191,13 @@ function balance(){
         button.setAttribute('aria-label',[label,tiers[i].name,spokenPrice].filter(Boolean).join(' · '))
     })
 }
-let last=performance.now()
 function tick(){
-    const now=performance.now()
-    const payouts=advance(game,(now-last)/1000)
+    const now=Math.max(last,Date.now())
+    const seconds=(now-last)/1000
+    const payouts=advance(game,seconds)
     last=now
-    payouts.forEach((amount,i)=>{if(amount)popup('+'+money(amount),i)})
+    if(seconds>=60) showOffline(seconds)
+    else payouts.forEach((amount,i)=>{if(amount)popup('+'+money(amount),i)})
     if(payouts.some(Boolean)) balance()
 }
 controls(game,(i,p)=>{
@@ -187,13 +208,15 @@ controls(game,(i,p)=>{
     save()
 },dismiss)
 function frame(){
-    tick()
-    draw(game,money,reduced.matches)
+    if(!document.hidden){
+        tick()
+        draw(game,money,reduced.matches)
+    }
     requestAnimationFrame(frame)
 }
 update()
 document.fonts.ready.then(()=>layout(game))
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{tick();save()})
-setInterval(save,5000)
+setInterval(()=>{if(!document.hidden) save()},5000)
 frame()

@@ -1,3 +1,5 @@
+import {silhouette,silhouettePositions,sunPositions} from './silhouettes.ts'
+
 export const corner = 0.15 // fraction of a square's half-width
 export const defaultExponent = 0.5
 
@@ -12,9 +14,10 @@ const unitArea = [
 export function clusterGeometry(i: number, count: number, perShape: number, exponent = defaultExponent) {
     // At 0.5 the areas add up to a constant times total production.
     // Count only affects placement. A new row never shrinks an icon.
-    const base = 20 * Math.sqrt(Math.PI / unitArea[i])
+    const base = 20 * Math.sqrt(Math.PI / (unitArea[i] ?? silhouette(i).area))
     const radius = base * perShape ** exponent
-    const half = {x: radius, y: i === 1 ? radius * Math.sqrt(3) / 2 : radius}
+    const aspect = i===1 ? Math.sqrt(3)/2 : silhouette(i)?.aspect ?? 1
+    const half = {x: radius, y: radius*aspect}
     const points = positions(i, count)
     let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity
     for (const p of points) {
@@ -49,6 +52,8 @@ export function motion(phase: number) {
 type Position = {x:number, y:number, inverted?:boolean}
 
 export function positions(i: number, n: number): Position[] {
+    if(i===8) return sunPositions(n,count=>positions(0,count))
+    if(i>=3) return silhouettePositions(i,n)
     const points: Position[] = []
     if (i === 0) {
         // Wrap successive square perimeters into rings. At a milestone
